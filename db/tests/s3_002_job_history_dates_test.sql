@@ -1,4 +1,4 @@
--- S3-DBA-02: verify job history rejects two entries on the same effective date.
+- S3-DBA-02: verify job history rejects two entries on the same effective date.
 -- Run in the Supabase SQL Editor. Everything is rolled back at the end.
 BEGIN;
 
