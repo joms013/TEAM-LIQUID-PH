@@ -52,6 +52,14 @@ export async function requestPasswordResetAction(
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
 
   if (error) {
+    console.error("Password reset email request failed:", error.message);
+    if (error.message.toLowerCase().includes("rate limit")) {
+      return {
+        error:
+          "Too many reset email requests were made recently. Please wait before trying again, or contact your workspace administrator.",
+      };
+    }
+
     return {
       error: "Unable to send reset instructions. Please try again.",
     };
@@ -186,6 +194,7 @@ export async function setRecoveredPasswordAction(
 
   const { error: passwordError } = await supabase.auth.updateUser({ password });
   if (passwordError) {
+    console.error("Recovered password update failed:", passwordError.message);
     return {
       error: "Unable to update your password. The reset link may have expired; request a new one and try again.",
     };

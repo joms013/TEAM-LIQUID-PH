@@ -34,4 +34,4 @@ where user_id = 'AUTH_USER_UUID';
 
 Set `status` back to `active` to restore access. A blocked user's next sign-in is rejected and any existing session is signed out when they next open a protected route.
 
-For password recovery, allow the callback URL (for example, `http://localhost:3000/auth/callback`) in Supabase Auth's redirect URL configuration.
+For password recovery, allow the callback URL (for example, `http://localhost:3000/auth/callback`) in Supabase Auth's redirect URL configuration. If reset requests are rejected with an email rate-limit error, wait for the cooldown before retrying. For production email delivery, configure a custom SMTP provider in Supabase Auth.
