@@ -16,6 +16,10 @@ import {
   updateSaleDetail,
   type SaleDetailMutationResult,
 } from "@/app/actions/sales-details";
+import {
+  recordSalePayment,
+  type SalePaymentMutationResult,
+} from "@/app/actions/sales-payments";
 
 export type SaleDetailRecord = {
   prodcode: string;
@@ -32,6 +36,12 @@ export type SaleDetailProduct = {
   unitprice: number | null;
 };
 
+export type SalePaymentRecord = {
+  orno: string;
+  paydate: string | null;
+  amount: number | null;
+};
+
 type SaleDetailDialog = "create" | SaleDetailRecord | null;
 
 export function SalesDetailList({
@@ -40,20 +50,26 @@ export function SalesDetailList({
   customerName,
   salespersonName,
   details,
+  payments,
   products,
   canAdd,
   canEdit,
   canDelete,
+  canRecordPayment,
+  paymentDate,
 }: {
   transno: string;
   saleDate: string | null;
   customerName: string;
   salespersonName: string;
   details: SaleDetailRecord[];
+  payments: SalePaymentRecord[];
   products: SaleDetailProduct[];
   canAdd: boolean;
   canEdit: boolean;
   canDelete: boolean;
+  canRecordPayment: boolean;
+  paymentDate: string;
 }) {
   const router = useRouter();
   const [dialog, setDialog] = useState<SaleDetailDialog>(null);
@@ -65,6 +81,7 @@ export function SalesDetailList({
     isError: boolean;
   } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [paymentError, setPaymentError] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const selectedDetail =
     dialog !== null && dialog !== "create" ? dialog : null;
@@ -91,6 +108,11 @@ export function SalesDetailList({
     0,
   );
   const hasUnpricedDetails = details.some((detail) => detail.unitprice === null);
+  const amountPaid = payments.reduce(
+    (sum, payment) => sum + (payment.amount ?? 0),
+    0,
+  );
+  const balance = total - amountPaid;
 
   function openCreateDialog() {
     setProductCode("");
@@ -163,6 +185,30 @@ export function SalesDetailList({
       }
 
       setFeedback({ message: "Sale detail removed.", isError: false });
+      router.refresh();
+    });
+  }
+
+  function submitPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setPaymentError("");
+    startTransition(async () => {
+      const result: SalePaymentMutationResult = await recordSalePayment(
+        transno,
+        formData,
+      );
+      if (!result.success) {
+        setPaymentError(result.error);
+        return;
+      }
+
+      form.reset();
+      setFeedback({
+        message: `Payment recorded. Receipt ${result.orno}.`,
+        isError: false,
+      });
       router.refresh();
     });
   }
@@ -314,6 +360,103 @@ export function SalesDetailList({
             </div>
           )}
         </div>
+      </section>
+
+      <section aria-label={`Payments for sale ${transno}`} className="mt-8">
+        <div className="mb-4">
+          <h2 className="font-[Newsreader,Georgia,serif] text-3xl text-[#172a24]">
+            Payments
+          </h2>
+          <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-[#69766f]">
+            <p>
+              Sale total:{" "}
+              <span className="font-semibold text-[#172a24]">
+                {hasUnpricedDetails ? "Price unavailable" : formatPrice(total)}
+              </span>
+            </p>
+            <p>
+              Paid:{" "}
+              <span className="font-semibold text-[#172a24]">
+                {formatPrice(amountPaid)}
+              </span>
+            </p>
+            <p>
+              Balance:{" "}
+              <span className="font-semibold text-[#172a24]">
+                {hasUnpricedDetails ? "Price unavailable" : formatPrice(balance)}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="user-table-shell">
+          <table className="user-table">
+            <thead>
+              <tr>
+                <th scope="col">Receipt</th>
+                <th scope="col">Payment date</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.map((payment) => (
+                <tr key={payment.orno}>
+                  <td className="font-semibold">{payment.orno}</td>
+                  <td>{payment.paydate ? formatSaleDate(payment.paydate) : "—"}</td>
+                  <td>{formatPrice(payment.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {payments.length === 0 && (
+            <div className="user-empty-state">
+              <h3 className="font-semibold text-[#172a24]">No payments yet</h3>
+              <p className="mt-1 text-sm text-[#69766f]">
+                Payments recorded for this sale will appear here.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {canRecordPayment && (
+          <form
+            className="mt-4 flex flex-wrap items-end gap-3"
+            onSubmit={submitPayment}
+          >
+            <label className="user-field min-w-48 flex-1">
+              <span>Payment date</span>
+              <input defaultValue={paymentDate} name="paydate" required type="date" />
+            </label>
+            <label className="user-field min-w-40 flex-1">
+              <span>Amount</span>
+              <input
+                max={balance > 0 ? balance.toFixed(2) : undefined}
+                min="0.01"
+                name="amount"
+                required
+                step="0.01"
+                type="number"
+              />
+            </label>
+            <button
+              className="user-primary-button"
+              disabled={
+                isPending ||
+                hasUnpricedDetails ||
+                details.length === 0 ||
+                balance <= 0
+              }
+              type="submit"
+            >
+              {isPending ? "Recording..." : "Record payment"}
+            </button>
+            {paymentError && (
+              <p className="w-full text-sm text-red-700" role="alert">
+                {paymentError}
+              </p>
+            )}
+          </form>
+        )}
       </section>
 
       {dialog && (

@@ -28,6 +28,12 @@ type SaleUnitPriceResult =
 const TRANSACTION_NUMBER = /^TR\d{6}$/;
 const PRODUCT_CODE = /^[A-Z]{2}\d{4}$/;
 const QUANTITY = /^\d{1,8}(?:\.\d{1,2})?$/;
+const PAYMENT_BALANCE_ERROR =
+  "Sale line item changes cannot reduce the total below payments already recorded.";
+
+function getSaleDetailError(message: string, fallback: string): string {
+  return message === PAYMENT_BALANCE_ERROR ? message : fallback;
+}
 
 async function mayManageSaleDetail(
   permission: SalesPermissionCode,
@@ -172,7 +178,10 @@ export async function createSaleDetail(
         error: "This product is already on the sale. Edit its quantity instead.",
       };
     }
-    return { success: false, error: "Unable to add this sale detail." };
+    return {
+      success: false,
+      error: getSaleDetailError(error.message, "Unable to add this sale detail."),
+    };
   }
 
   revalidateSale(transno);
@@ -258,7 +267,10 @@ export async function updateSaleDetail(
         error: "This product is already on the sale.",
       };
     }
-    return { success: false, error: "Unable to save this sale detail." };
+    return {
+      success: false,
+      error: getSaleDetailError(error.message, "Unable to save this sale detail."),
+    };
   }
   if (!data) {
     return {
@@ -312,7 +324,15 @@ export async function deleteSaleDetail(
     .select("prodcode")
     .maybeSingle();
 
-  if (error) return { success: false, error: "Unable to delete this sale detail." };
+  if (error) {
+    return {
+      success: false,
+      error: getSaleDetailError(
+        error.message,
+        "Unable to delete this sale detail.",
+      ),
+    };
+  }
   if (!data) {
     return {
       success: false,

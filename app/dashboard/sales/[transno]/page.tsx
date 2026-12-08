@@ -11,6 +11,12 @@ import { getSalesPermissions } from "@/lib/sales-permissions";
 
 export const dynamic = "force-dynamic";
 
+type PaymentRow = {
+  orno: string;
+  paydate: string | null;
+  amount: number | string | null;
+};
+
 type ProductRow = {
   prodcode: string;
   description: string | null;
@@ -45,6 +51,7 @@ export default async function SaleDetailPage({
 
   const [
     detailsResult,
+    paymentsResult,
     productsResult,
     customerResult,
     employeeResult,
@@ -55,6 +62,13 @@ export default async function SaleDetailPage({
       .eq("transno", transno)
       .eq("is_deleted", false)
       .order("prodcode"),
+    admin
+      .from("payment")
+      .select("orno, paydate, amount")
+      .eq("transno", transno)
+      .eq("is_deleted", false)
+      .order("paydate", { ascending: false })
+      .order("orno", { ascending: false }),
     admin
       .from("product")
       .select("prodcode, description, unit, is_deleted")
@@ -74,6 +88,9 @@ export default async function SaleDetailPage({
 
   if (detailsResult.error) {
     throw new Error(`Unable to load sale details: ${detailsResult.error.message}`);
+  }
+  if (paymentsResult.error) {
+    throw new Error(`Unable to load sale payments: ${paymentsResult.error.message}`);
   }
   if (productsResult.error) {
     throw new Error(`Unable to load products: ${productsResult.error.message}`);
@@ -140,6 +157,11 @@ export default async function SaleDetailPage({
         detail.unitprice === null ? null : Number(detail.unitprice),
     };
   });
+  const payments: PaymentRow[] = (paymentsResult.data ?? []).map((payment) => ({
+    orno: payment.orno,
+    paydate: payment.paydate,
+    amount: payment.amount,
+  }));
   const salespersonName = [
     employeeResult.data?.firstname,
     employeeResult.data?.lastname,
@@ -157,12 +179,23 @@ export default async function SaleDetailPage({
         canAdd={permissions.has("sale_detail_add")}
         canDelete={permissions.has("sale_detail_delete")}
         canEdit={permissions.has("sale_detail_edit")}
+        canRecordPayment={permissions.has("sale_edit")}
         customerName={customerResult.data?.custname ?? sale.custno}
         products={products}
         saleDate={sale.salesdate}
         salespersonName={salespersonName || sale.empno}
         transno={sale.transno}
         details={details}
+        payments={payments.map((payment) => ({
+          ...payment,
+          amount: payment.amount === null ? null : Number(payment.amount),
+        }))}
+        paymentDate={new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Manila",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date())}
       />
     </main>
   );
