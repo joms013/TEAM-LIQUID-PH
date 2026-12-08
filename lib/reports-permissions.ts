@@ -28,6 +28,24 @@ export const REPORTS = [
     description: "Effective dates, job assignments, departments, and salaries.",
     permission: "report_employee_job_history",
   },
+  {
+    slug: "top-customers",
+    title: "Top Customers",
+    description: "Rank customers by sales value for a selected period.",
+    permission: "report_top_customers",
+  },
+  {
+    slug: "top-products",
+    title: "Top Products",
+    description: "Rank products by quantity sold for a selected period.",
+    permission: "report_top_products",
+  },
+  {
+    slug: "top-sales",
+    title: "Top Sales",
+    description: "Rank sales transactions by total value for a selected period.",
+    permission: "report_top_sales",
+  },
 ] as const;
 
 export type ReportDefinition = (typeof REPORTS)[number];

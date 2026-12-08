@@ -41,10 +41,42 @@ const JOB_HISTORY_COLUMNS: ReportColumn[] = [
   { key: "salary", label: "Salary" },
 ];
 
+const TOP_CUSTOMER_COLUMNS: ReportColumn[] = [
+  { key: "rank", label: "Rank" },
+  { key: "customerNumber", label: "Customer no." },
+  { key: "customer", label: "Customer" },
+  { key: "transactions", label: "Transactions" },
+  { key: "salesTotal", label: "Sales total" },
+];
+
+const TOP_PRODUCT_COLUMNS: ReportColumn[] = [
+  { key: "rank", label: "Rank" },
+  { key: "prodcode", label: "Product code" },
+  { key: "product", label: "Product" },
+  { key: "unit", label: "Unit" },
+  { key: "transactions", label: "Transactions" },
+  { key: "quantitySold", label: "Quantity sold" },
+];
+
+const TOP_SALES_COLUMNS: ReportColumn[] = [
+  { key: "rank", label: "Rank" },
+  { key: "transno", label: "Transaction" },
+  { key: "salesdate", label: "Sale date" },
+  { key: "customer", label: "Customer" },
+  { key: "salesperson", label: "Salesperson" },
+  { key: "salesTotal", label: "Sale total" },
+];
+
 export default async function ReportPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ report: string }>;
+  searchParams: Promise<{
+    startDate?: string | string[];
+    endDate?: string | string[];
+    topN?: string | string[];
+  }>;
 }) {
   const { report: reportSlug } = await params;
   const report = REPORTS.find((item) => item.slug === reportSlug);
@@ -67,12 +99,108 @@ export default async function ReportPage({
     redirect("/dashboard/reports");
   }
 
+  const filters = isRankedReport(report.slug)
+    ? parseRankedReportFilters(await searchParams)
+    : null;
   const admin = createSupabaseAdminClient();
   let rows: ReportRow[] = [];
   let columns: ReportColumn[] = [];
   let emptyMessage = "No records are available for this report.";
+  let filterError = filters?.error ?? null;
 
-  if (report.slug === "product-master-list") {
+  if (isRankedReport(report.slug)) {
+    if (report.slug === "top-customers") {
+      columns = TOP_CUSTOMER_COLUMNS;
+      if (filters && !filterError) {
+        const { data, error } = await admin.rpc("report_top_customers", {
+          p_start_date: filters.startDate,
+          p_end_date: filters.endDate,
+          p_top_n: filters.topN,
+        });
+        if (error) {
+          throw new Error(`Unable to load top customers report: ${error.message}`);
+        }
+        rows = getRpcRows(data, "top customers").map(
+          (customer, index): ReportRow => ({
+            rank: index + 1,
+            customerNumber: getRpcString(customer, "custno"),
+            customer: getRpcString(customer, "customer_name"),
+            transactions: Number(
+              getRpcNumber(customer, "transaction_count"),
+            ).toLocaleString(),
+            salesTotal: formatCurrency(getRpcNumber(customer, "sales_total")),
+          }),
+        );
+      }
+      emptyMessage = "No customers have sales in this date range.";
+    } else if (report.slug === "top-products") {
+      columns = TOP_PRODUCT_COLUMNS;
+      if (filters && !filterError) {
+        const { data, error } = await admin.rpc("report_top_products", {
+          p_start_date: filters.startDate,
+          p_end_date: filters.endDate,
+          p_top_n: filters.topN,
+        });
+        if (error) {
+          throw new Error(`Unable to load top products report: ${error.message}`);
+        }
+        rows = getRpcRows(data, "top products").map(
+          (product, index): ReportRow => ({
+            rank: index + 1,
+            prodcode: getRpcString(product, "prodcode"),
+            product: getRpcString(product, "description"),
+            unit: getRpcNullableString(product, "unit") ?? "Not specified",
+            transactions: Number(
+              getRpcNumber(product, "transaction_count"),
+            ).toLocaleString(),
+            quantitySold: formatQuantity(
+              getRpcNumber(product, "quantity_sold"),
+            ),
+          }),
+        );
+      }
+      emptyMessage = "No products have sales in this date range.";
+    } else {
+      columns = TOP_SALES_COLUMNS;
+      if (filters && !filterError) {
+        const { data, error } = await admin.rpc("report_top_sales", {
+          p_start_date: filters.startDate,
+          p_end_date: filters.endDate,
+          p_top_n: filters.topN,
+        });
+        if (error) {
+          throw new Error(`Unable to load top sales report: ${error.message}`);
+        }
+        rows = getRpcRows(data, "top sales").map(
+          (sale, index): ReportRow => {
+            const custno = getRpcNullableString(sale, "custno") ?? "";
+            const customerName =
+              getRpcNullableString(sale, "customer_name") ?? "Not assigned";
+            const empno = getRpcNullableString(sale, "empno") ?? "";
+            const salespersonName =
+              getRpcNullableString(sale, "salesperson_name") ?? "";
+            return {
+              rank: index + 1,
+              transno: getRpcString(sale, "transno"),
+              salesdate: formatDate(getRpcNullableString(sale, "salesdate")),
+              customer:
+                [custno, customerName].filter(Boolean).join(" · ") ||
+                "Not assigned",
+              salesperson:
+                [empno, salespersonName].filter(Boolean).join(" · ") ||
+                "Not assigned",
+              salesTotal: formatCurrency(getRpcNumber(sale, "sales_total")),
+            };
+          },
+        );
+      }
+      emptyMessage = "No sales transactions are available in this date range.";
+    }
+
+    if (filterError) {
+      emptyMessage = "Correct the filters to view this report.";
+    }
+  } else if (report.slug === "product-master-list") {
     const { data, error } = await admin
       .from("product")
       .select("prodcode, description, unit")
@@ -257,12 +385,75 @@ export default async function ReportPage({
               {report.title}
             </h1>
             <p className="mt-2 text-sm text-[#69766f]">
+              {filters
+                ? `For ${formatDate(filters.startDate)} through ${formatDate(filters.endDate)} · Top ${filters.topN} · `
+                : ""}
               Generated {generatedAt} · {rows.length}{" "}
               {rows.length === 1 ? "record" : "records"}
             </p>
           </div>
           <ReportPrintButton />
         </header>
+        {filters && (
+          <form
+            action={`/dashboard/reports/${report.slug}`}
+            className="report-controls report-no-print"
+            method="get"
+          >
+            <label className="user-field">
+              <span>From</span>
+              <input
+                defaultValue={filters.startDateInput}
+                max={filters.endDate}
+                name="startDate"
+                required
+                type="date"
+              />
+            </label>
+            <label className="user-field">
+              <span>Through</span>
+              <input
+                defaultValue={filters.endDateInput}
+                min={filters.startDate}
+                name="endDate"
+                required
+                type="date"
+              />
+            </label>
+            <label className="user-field">
+              <span>Top N (1–100)</span>
+              <input
+                defaultValue={filters.topNInput}
+                max="100"
+                min="1"
+                name="topN"
+                required
+                step="1"
+                type="number"
+              />
+            </label>
+            <button className="user-primary-button" type="submit">
+              Apply filters
+            </button>
+          </form>
+        )}
+        {filterError && (
+          <p className="user-form-error mb-4" role="alert">
+            {filterError}
+          </p>
+        )}
+        {(report.slug === "top-customers" || report.slug === "top-sales") && (
+          <p className="mb-4 text-xs text-[#69766f]">
+            Transactions with any line item missing its quantity or unit-price
+            snapshot are excluded from sales-value rankings.
+          </p>
+        )}
+        {report.slug === "top-products" && (
+          <p className="mb-4 text-xs text-[#69766f]">
+            Line items with a missing quantity are excluded from quantity
+            rankings.
+          </p>
+        )}
         {report.slug === "employee-job-history" && (
           <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-[#69766f]">
             Confidential employee compensation information
@@ -281,6 +472,157 @@ export default async function ReportPage({
   );
 }
 
+type RankedSearchParams = {
+  startDate?: string | string[];
+  endDate?: string | string[];
+  topN?: string | string[];
+};
+
+type RankedReportFilters = {
+  startDate: string;
+  endDate: string;
+  topN: number;
+  startDateInput: string;
+  endDateInput: string;
+  topNInput: string;
+  error: string | null;
+};
+
+function isRankedReport(
+  slug: (typeof REPORTS)[number]["slug"],
+): slug is "top-customers" | "top-products" | "top-sales" {
+  return (
+    slug === "top-customers" ||
+    slug === "top-products" ||
+    slug === "top-sales"
+  );
+}
+
+function parseRankedReportFilters(
+  params: RankedSearchParams,
+): RankedReportFilters {
+  const today = getTodayInManila();
+  const defaultStartDate = `${today.slice(0, 4)}-01-01`;
+  const start = readDateFilter(params.startDate, defaultStartDate, "start");
+  const end = readDateFilter(params.endDate, today, "end");
+  const topNValue =
+    params.topN === undefined
+      ? "10"
+      : typeof params.topN === "string"
+        ? params.topN
+        : "";
+  const parsedTopN = /^\d+$/.test(topNValue) ? Number(topNValue) : NaN;
+  const topNError =
+    params.topN !== undefined &&
+    (typeof params.topN !== "string" ||
+      !Number.isInteger(parsedTopN) ||
+      parsedTopN < 1 ||
+      parsedTopN > 100)
+      ? "Top N must be a whole number from 1 to 100."
+      : null;
+  const rangeError =
+    !start.error && !end.error && start.value > end.value
+      ? "The start date must be on or before the end date."
+      : null;
+
+  return {
+    startDate: start.value,
+    endDate: end.value,
+    topN: Number.isInteger(parsedTopN) && parsedTopN >= 1 && parsedTopN <= 100
+      ? parsedTopN
+      : 10,
+    startDateInput: start.input,
+    endDateInput: end.input,
+    topNInput: topNValue,
+    error: start.error ?? end.error ?? topNError ?? rangeError,
+  };
+}
+
+function readDateFilter(
+  input: string | string[] | undefined,
+  defaultValue: string,
+  label: "start" | "end",
+): { value: string; input: string; error: string | null } {
+  if (input === undefined) {
+    return { value: defaultValue, input: defaultValue, error: null };
+  }
+  if (typeof input !== "string" || !isValidDate(input)) {
+    return {
+      value: defaultValue,
+      input: typeof input === "string" ? input : defaultValue,
+      error: `Enter a valid ${label} date.`,
+    };
+  }
+  return { value: input, input, error: null };
+}
+
+function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) {
+    return false;
+  }
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function getRpcRows(
+  value: unknown,
+  reportName: string,
+): Record<string, unknown>[] {
+  if (!Array.isArray(value) || !value.every(isRecord)) {
+    throw new Error(`Unexpected ${reportName} report response.`);
+  }
+  return value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getRpcString(
+  row: Record<string, unknown>,
+  key: string,
+): string {
+  const value = row[key];
+  if (typeof value !== "string") {
+    throw new Error(`Unexpected report field: ${key}.`);
+  }
+  return value;
+}
+
+function getRpcNullableString(
+  row: Record<string, unknown>,
+  key: string,
+): string | null {
+  const value = row[key];
+  if (value !== null && typeof value !== "string") {
+    throw new Error(`Unexpected report field: ${key}.`);
+  }
+  return value;
+}
+
+function getRpcNumber(
+  row: Record<string, unknown>,
+  key: string,
+): number | string {
+  const value = row[key];
+  if (typeof value !== "number" && typeof value !== "string") {
+    throw new Error(`Unexpected report field: ${key}.`);
+  }
+  return value;
+}
+
+function getTodayInManila(): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: "Asia/Manila",
+    year: "numeric",
+  }).formatToParts(new Date());
+  const part = (type: "year" | "month" | "day") =>
+    parts.find((value) => value.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
 function formatDate(value: string | null): string {
   if (!value) return "Not recorded";
   const date = new Date(`${value.slice(0, 10)}T00:00:00.000Z`);
@@ -293,14 +635,26 @@ function formatDate(value: string | null): string {
   }).format(date);
 }
 
-function formatSalary(value: number | string | null): string {
+function formatCurrency(value: number | string | null): string {
   if (value === null) return "Not recorded";
-  const salary = Number(value);
-  if (!Number.isFinite(salary)) return String(value);
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return String(value);
   return new Intl.NumberFormat("en-PH", {
     style: "currency",
     currency: "PHP",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(salary);
+  }).format(amount);
+}
+
+function formatQuantity(value: number | string | null): string {
+  const quantity = Number(value);
+  if (!Number.isFinite(quantity)) return value === null ? "Not recorded" : String(value);
+  return new Intl.NumberFormat("en-PH", {
+    maximumFractionDigits: 2,
+  }).format(quantity);
+}
+
+function formatSalary(value: number | string | null): string {
+  return formatCurrency(value);
 }

@@ -403,6 +403,14 @@ input {
   display: none;
 }
 
+.report-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .user-dialog {
   width: min(100% - 32px, 480px);
   max-height: min(90vh, 760px);
@@ -552,6 +560,10 @@ input {
     display: none;
   }
 
+  .report-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .user-mobile-card {
     display: block;
     border-top: 1px solid #e7ecf1;
@@ -597,6 +609,10 @@ input {
 
   .user-search {
     width: 100%;
+  }
+
+  .report-controls {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .user-dialog-content {
