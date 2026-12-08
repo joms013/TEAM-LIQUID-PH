@@ -5,7 +5,9 @@ import {
   Check,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
+  Trash2,
   Users,
 } from "lucide-react";
 import {
@@ -18,6 +20,8 @@ import {
 import { useRouter } from "next/navigation";
 import {
   createEmployee,
+  deleteEmployee,
+  restoreEmployee,
   updateEmployee,
   type EmployeeMutationResult,
 } from "@/app/actions/employees";
@@ -29,6 +33,9 @@ export type EmployeeRecord = {
   gender: "M" | "F" | null;
   birthdate: string | null;
   hiredate: string | null;
+  sepdate: string | null;
+  is_deleted: boolean;
+  employmentStatus: "current" | "separated";
   jobcode: string | null;
   jobdesc: string | null;
   deptcode: string | null;
@@ -36,20 +43,27 @@ export type EmployeeRecord = {
 };
 
 type GenderFilter = "all" | "M" | "F";
+type EmploymentFilter = "all" | "current" | "separated";
+type RecordFilter = "active" | "archived" | "all";
 
 export function EmployeeList({
   employees,
   canAdd,
   canEdit,
+  canDelete,
 }: {
   employees: EmployeeRecord[];
   canAdd: boolean;
   canEdit: boolean;
+  canDelete: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("all");
   const [genderFilter, setGenderFilter] = useState<GenderFilter>("all");
+  const [employmentFilter, setEmploymentFilter] =
+    useState<EmploymentFilter>("current");
+  const [recordFilter, setRecordFilter] = useState<RecordFilter>("active");
   const [dialog, setDialog] = useState<"create" | EmployeeRecord | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -64,6 +78,16 @@ export function EmployeeList({
   }, [dialog]);
 
   const normalizedQuery = query.trim().toLowerCase();
+  const recordEmployees = employees.filter((employee) => {
+    if (!canDelete || recordFilter === "active") return !employee.is_deleted;
+    if (recordFilter === "archived") return employee.is_deleted;
+    return true;
+  });
+  const filteredByEmployment = recordEmployees.filter(
+    (employee) =>
+      employmentFilter === "all" ||
+      employee.employmentStatus === employmentFilter,
+  );
   const departments = Array.from(
     new Map(
       employees.flatMap((employee) =>
@@ -76,7 +100,7 @@ export function EmployeeList({
       ),
     ),
   ).sort((first, second) => first[1].localeCompare(second[1]));
-  const visibleEmployees = employees.filter((employee) => {
+  const visibleEmployees = filteredByEmployment.filter((employee) => {
     const matchesDepartment =
       departmentFilter === "all" || employee.deptcode === departmentFilter;
     const matchesGender =
@@ -89,6 +113,8 @@ export function EmployeeList({
       employee.jobdesc,
       employee.deptcode,
       employee.deptname,
+      employee.sepdate,
+      employee.employmentStatus,
     ];
     const matchesQuery = searchableFields
       .filter(Boolean)
@@ -115,10 +141,42 @@ export function EmployeeList({
           ? await createEmployee(formData)
           : await updateEmployee(dialog.empno, formData);
       if (result.error) {
+        setFeedback(null);
         setErrorMessage(result.error);
         return;
       }
       setDialog(null);
+      setFeedback(result.success ?? "");
+      router.refresh();
+    });
+  }
+
+  function changeEmployeeRecordStatus(
+    employee: EmployeeRecord,
+    restore: boolean,
+  ) {
+    const employeeName =
+      [employee.firstname, employee.lastname].filter(Boolean).join(" ") ||
+      employee.empno;
+    if (
+      !restore &&
+      !window.confirm(
+        `Archive ${employeeName}? You can restore this record later.`,
+      )
+    ) {
+      return;
+    }
+
+    startTransition(async () => {
+      const result: EmployeeMutationResult = restore
+        ? await restoreEmployee(employee.empno)
+        : await deleteEmployee(employee.empno);
+      if (result.error) {
+        setFeedback(null);
+        setErrorMessage(result.error);
+        return;
+      }
+      setErrorMessage("");
       setFeedback(result.success ?? "");
       router.refresh();
     });
@@ -148,11 +206,11 @@ export function EmployeeList({
             Employees
           </h1>
           <p className="mt-2 text-sm text-[#69766f]">
-            Browse current employees by name, job, or department.
+            Review employees, separation dates, and archived records.
           </p>
         </div>
         <p className="text-sm font-semibold text-[#55657d]">
-          {visibleEmployees.length} of {employees.length} employees
+          {visibleEmployees.length} of {filteredByEmployment.length} employees
         </p>
         {canAdd && (
           <button
@@ -168,17 +226,62 @@ export function EmployeeList({
       </header>
 
       {feedback && (
-        <p aria-live="polite" className="mb-4 text-sm text-[#315b48]" role="status">
+        <p
+          aria-live="polite"
+          className="mb-4 text-sm text-[#315b48]"
+          role="status"
+        >
           {feedback}
+        </p>
+      )}
+      {errorMessage && !dialog && (
+        <p aria-live="polite" className="user-form-error mb-4" role="alert">
+          {errorMessage}
         </p>
       )}
 
       <section aria-label="Employee list">
         <div className="mb-4 flex flex-wrap items-end gap-3">
+          {canDelete && (
+            <label className="user-field w-full max-w-[190px]">
+              <span>Record status</span>
+              <select
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setRecordFilter(
+                    value === "archived" || value === "all" ? value : "active",
+                  );
+                }}
+                value={recordFilter}
+              >
+                <option value="active">Active records</option>
+                <option value="archived">Archived records</option>
+                <option value="all">All records</option>
+              </select>
+            </label>
+          )}
+          <label className="user-field w-full max-w-[190px]">
+            <span>Employment status</span>
+            <select
+              onChange={(event) => {
+                const value = event.target.value;
+                setEmploymentFilter(
+                  value === "separated" || value === "all"
+                    ? value
+                    : "current",
+                );
+              }}
+              value={employmentFilter}
+            >
+              <option value="current">Current employees</option>
+              <option value="separated">Separated employees</option>
+              <option value="all">All employment statuses</option>
+            </select>
+          </label>
           <label className="user-search">
             <Search aria-hidden="true" className="text-[#829087]" size={18} />
             <span className="sr-only">
-              Search employees by number, name, job, or department
+              Search employees by number, name, job, department, or status
             </span>
             <input
               onChange={(event) => setQuery(event.target.value)}
@@ -228,7 +331,8 @@ export function EmployeeList({
                 <th scope="col">Department</th>
                 <th scope="col">Gender</th>
                 <th scope="col">Hire date</th>
-                {canEdit && (
+                <th scope="col">Employment</th>
+                {(canEdit || canDelete) && (
                   <th scope="col">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -260,18 +364,62 @@ export function EmployeeList({
                         : "Not provided"}
                   </td>
                   <td>{employee.hiredate || "Not recorded"}</td>
-                  {canEdit && (
+                  <td>
+                    <span className="block">
+                      {employee.employmentStatus === "separated"
+                        ? "Separated"
+                        : "Current"}
+                    </span>
+                    {employee.sepdate && (
+                      <span className="mt-1 block text-xs text-[#69766f]">
+                        Separation: {employee.sepdate}
+                      </span>
+                    )}
+                    {employee.is_deleted && (
+                      <span className="mt-1 block text-xs font-semibold text-[#8a4b36]">
+                        Archived
+                      </span>
+                    )}
+                  </td>
+                  {(canEdit || canDelete) && (
                     <td className="text-right">
-                      <button
-                        aria-label={`Edit ${employee.firstname || ""} ${employee.lastname || employee.empno}`.trim()}
-                        className="user-action-button"
-                        disabled={isPending}
-                        onClick={() => openDialog(employee)}
-                        type="button"
-                      >
-                        <Pencil aria-hidden="true" size={15} />
-                        <span>Edit</span>
-                      </button>
+                      <div className="inline-flex flex-wrap justify-end gap-2">
+                        {canEdit && !employee.is_deleted && (
+                          <button
+                            aria-label={`Edit ${employee.firstname || ""} ${employee.lastname || employee.empno}`.trim()}
+                            className="user-action-button"
+                            disabled={isPending}
+                            onClick={() => openDialog(employee)}
+                            type="button"
+                          >
+                            <Pencil aria-hidden="true" size={15} />
+                            <span>Edit</span>
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            aria-label={`${employee.is_deleted ? "Restore" : "Archive"} ${employee.firstname || ""} ${employee.lastname || employee.empno}`.trim()}
+                            className="user-action-button"
+                            disabled={isPending}
+                            onClick={() =>
+                              changeEmployeeRecordStatus(
+                                employee,
+                                employee.is_deleted,
+                              )
+                            }
+                            type="button"
+                          >
+                            {employee.is_deleted ? (
+                              <RotateCcw aria-hidden="true" size={15} />
+                            ) : (
+                              <Trash2 aria-hidden="true" size={15} />
+                            )}
+                            <span>
+                              {employee.is_deleted ? "Restore" : "Archive"}
+                            </span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   )}
                 </tr>
@@ -330,18 +478,58 @@ export function EmployeeList({
                     {employee.hiredate || "Not recorded"}
                   </dd>
                 </div>
+                <div>
+                  <dt className="text-xs text-[#69766f]">Employment</dt>
+                  <dd className="mt-1 font-medium text-[#172a24]">
+                    {employee.employmentStatus === "separated"
+                      ? `Separated${employee.sepdate ? ` on ${employee.sepdate}` : ""}`
+                      : "Current"}
+                  </dd>
+                </div>
               </dl>
-              {canEdit && (
-                <button
-                  aria-label={`Edit ${employee.firstname || ""} ${employee.lastname || employee.empno}`.trim()}
-                  className="user-action-button mt-3"
-                  disabled={isPending}
-                  onClick={() => openDialog(employee)}
-                  type="button"
-                >
-                  <Pencil aria-hidden="true" size={15} />
-                  <span>Edit</span>
-                </button>
+              {employee.is_deleted && (
+                <p className="mt-3 text-xs font-semibold text-[#8a4b36]">
+                  Archived record
+                </p>
+              )}
+              {(canEdit || canDelete) && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {canEdit && !employee.is_deleted && (
+                    <button
+                      aria-label={`Edit ${employee.firstname || ""} ${employee.lastname || employee.empno}`.trim()}
+                      className="user-action-button"
+                      disabled={isPending}
+                      onClick={() => openDialog(employee)}
+                      type="button"
+                    >
+                      <Pencil aria-hidden="true" size={15} />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      aria-label={`${employee.is_deleted ? "Restore" : "Archive"} ${employee.firstname || ""} ${employee.lastname || employee.empno}`.trim()}
+                      className="user-action-button"
+                      disabled={isPending}
+                      onClick={() =>
+                        changeEmployeeRecordStatus(
+                          employee,
+                          employee.is_deleted,
+                        )
+                      }
+                      type="button"
+                    >
+                      {employee.is_deleted ? (
+                        <RotateCcw aria-hidden="true" size={15} />
+                      ) : (
+                        <Trash2 aria-hidden="true" size={15} />
+                      )}
+                      <span>
+                        {employee.is_deleted ? "Restore" : "Archive"}
+                      </span>
+                    </button>
+                  )}
+                </div>
               )}
             </article>
           ))}
@@ -439,7 +627,7 @@ export function EmployeeList({
                   <option value="M">Male</option>
                 </select>
               </label>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <label className="user-field">
                   <span>Birth date</span>
                   <input
@@ -453,6 +641,14 @@ export function EmployeeList({
                   <input
                     defaultValue={selectedEmployee?.hiredate ?? ""}
                     name="hiredate"
+                    type="date"
+                  />
+                </label>
+                <label className="user-field">
+                  <span>Separation date</span>
+                  <input
+                    defaultValue={selectedEmployee?.sepdate ?? ""}
+                    name="sepdate"
                     type="date"
                   />
                 </label>
