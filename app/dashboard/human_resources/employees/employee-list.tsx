@@ -353,11 +353,14 @@ export function EmployeeList({
               {visibleEmployees.map((employee) => (
                 <tr key={employee.empno}>
                   <td>
-                    <span className="block font-semibold text-[#172a24]">
+                    <a
+                      className="block font-semibold text-[#172a24] no-underline hover:underline"
+                      href={`/dashboard/human_resources/employees/${encodeURIComponent(employee.empno)}`}
+                    >
                       {[employee.firstname, employee.lastname]
                         .filter(Boolean)
                         .join(" ") || "Unnamed employee"}
-                    </span>
+                    </a>
                     <span className="mt-1 block text-xs text-[#69766f]">
                       {employee.empno}
                     </span>
@@ -445,9 +448,14 @@ export function EmployeeList({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="truncate font-semibold text-[#172a24]">
+                    <a
+                      className="text-inherit no-underline hover:underline"
+                      href={`/dashboard/human_resources/employees/${encodeURIComponent(employee.empno)}`}
+                    >
                     {[employee.firstname, employee.lastname]
                       .filter(Boolean)
                       .join(" ") || "Unnamed employee"}
+                    </a>
                   </h2>
                   <p className="mt-1 text-xs text-[#69766f]">
                     {employee.empno}
