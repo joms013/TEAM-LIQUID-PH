@@ -11,6 +11,9 @@ import {
 } from "@/lib/sales-permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
+const PAYMENT_BALANCE_ERROR =
+  "Sale line item changes cannot reduce the total below payments already recorded.";
+
 export type SaleDetailMutationResult =
   | { success: true }
   | { success: false; error: string };
@@ -28,20 +31,18 @@ type SaleUnitPriceResult =
 const TRANSACTION_NUMBER = /^TR\d{6}$/;
 const PRODUCT_CODE = /^[A-Z]{2}\d{4}$/;
 const QUANTITY = /^\d{1,8}(?:\.\d{1,2})?$/;
-const PAYMENT_BALANCE_ERROR =
-  "Sale line item changes cannot reduce the total below payments already recorded.";
 
 function getSaleDetailError(message: string, fallback: string): string {
   return message === PAYMENT_BALANCE_ERROR ? message : fallback;
 }
 
-async function mayManageSaleDetail(
+async function getSaleDetailActor(
   permission: SalesPermissionCode,
-): Promise<boolean> {
+): Promise<string | null> {
   const access = await getDashboardAccess();
-  if (!hasModuleAccess(access, "sales")) return false;
+  if (!hasModuleAccess(access, "sales")) return null;
   const permissions = await getSalesPermissions(access);
-  return permissions.has(permission);
+  return permissions.has(permission) ? access.email || access.userId : null;
 }
 
 function readSaleDetailFields(formData: FormData): SaleDetailFields | string {
@@ -112,6 +113,7 @@ async function getUnitPriceForSale(
 
 function revalidateSale(transno: string) {
   revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/customer");
   revalidatePath(`/dashboard/sales/${encodeURIComponent(transno)}`);
 }
 
@@ -119,7 +121,7 @@ export async function createSaleDetail(
   transno: string,
   formData: FormData,
 ): Promise<SaleDetailMutationResult> {
-  if (!(await mayManageSaleDetail("sale_detail_add"))) {
+  if (!(await getSaleDetailActor("sale_detail_add"))) {
     return {
       success: false,
       error: "You do not have permission to add sale details.",
@@ -131,15 +133,6 @@ export async function createSaleDetail(
 
   const fields = readSaleDetailFields(formData);
   if (typeof fields === "string") return { success: false, error: fields };
-
-  const price = await getUnitPriceForSale(transno, fields.prodcode);
-  if (!price.success) return price;
-  if (price.unitprice === null) {
-    return {
-      success: false,
-      error: "No price history exists for this product on the sale date.",
-    };
-  }
 
   const admin = createSupabaseAdminClient();
   const { data: existing, error: existingError } = await admin
@@ -158,18 +151,27 @@ export async function createSaleDetail(
       error: "This product is already on the sale. Edit its quantity instead.",
     };
   }
+  if (existing?.is_deleted) {
+    return {
+      success: false,
+      error:
+        "This sale detail is inactive. Sale Detail delete permission is required to restore it.",
+    };
+  }
+
+  const price = await getUnitPriceForSale(transno, fields.prodcode);
+  if (!price.success) return price;
+  if (price.unitprice === null) {
+    return {
+      success: false,
+      error: "No price history exists for this product on the sale date.",
+    };
+  }
 
   const values = { ...fields, unitprice: price.unitprice };
-  const { error } = existing
-    ? await admin
-        .from("salesdetail")
-        .update({ ...values, is_deleted: false })
-        .eq("transno", transno)
-        .eq("prodcode", fields.prodcode)
-        .eq("is_deleted", true)
-    : await admin
-        .from("salesdetail")
-        .insert({ transno, ...values });
+  const { error } = await admin
+    .from("salesdetail")
+    .insert({ transno, ...values });
 
   if (error) {
     if (error.code === "23505") {
@@ -193,7 +195,7 @@ export async function updateSaleDetail(
   originalProdcode: string,
   formData: FormData,
 ): Promise<SaleDetailMutationResult> {
-  if (!(await mayManageSaleDetail("sale_detail_edit"))) {
+  if (!(await getSaleDetailActor("sale_detail_edit"))) {
     return {
       success: false,
       error: "You do not have permission to edit sale details.",
@@ -287,7 +289,8 @@ export async function deleteSaleDetail(
   transno: string,
   prodcode: string,
 ): Promise<SaleDetailMutationResult> {
-  if (!(await mayManageSaleDetail("sale_detail_delete"))) {
+  const actor = await getSaleDetailActor("sale_detail_delete");
+  if (!actor) {
     return {
       success: false,
       error: "You do not have permission to delete sale details.",
@@ -315,25 +318,24 @@ export async function deleteSaleDetail(
     };
   }
 
-  const { data, error } = await admin
-    .from("salesdetail")
-    .update({ is_deleted: true })
-    .eq("transno", transno)
-    .eq("prodcode", prodcode)
-    .eq("is_deleted", false)
-    .select("prodcode")
-    .maybeSingle();
+  const { data, error } = await admin.rpc("set_sale_detail_status", {
+    p_transno: transno,
+    p_prodcode: prodcode,
+    p_is_deleted: true,
+    p_actor: actor,
+  });
 
   if (error) {
     return {
       success: false,
-      error: getSaleDetailError(
+      error: getSaleDetailStatusError(
+        error.code,
         error.message,
-        "Unable to delete this sale detail.",
+        true,
       ),
     };
   }
-  if (!data) {
+  if (data !== prodcode) {
     return {
       success: false,
       error: "This sale detail is inactive or no longer exists.",
@@ -342,4 +344,66 @@ export async function deleteSaleDetail(
 
   revalidateSale(transno);
   return { success: true };
+}
+
+export async function restoreSaleDetail(
+  transno: string,
+  prodcode: string,
+): Promise<SaleDetailMutationResult> {
+  const actor = await getSaleDetailActor("sale_detail_delete");
+  if (!actor) {
+    return {
+      success: false,
+      error: "You do not have permission to restore sale details.",
+    };
+  }
+  if (!TRANSACTION_NUMBER.test(transno) || !PRODUCT_CODE.test(prodcode)) {
+    return { success: false, error: "Choose a valid sale detail." };
+  }
+
+  const { data, error } = await createSupabaseAdminClient().rpc(
+    "set_sale_detail_status",
+    {
+      p_transno: transno,
+      p_prodcode: prodcode,
+      p_is_deleted: false,
+      p_actor: actor,
+    },
+  );
+
+  if (error) {
+    return {
+      success: false,
+      error: getSaleDetailStatusError(error.code, error.message, false),
+    };
+  }
+  if (data !== prodcode) {
+    return {
+      success: false,
+      error: "This sale detail is already active or no longer exists.",
+    };
+  }
+
+  revalidateSale(transno);
+  return { success: true };
+}
+
+function getSaleDetailStatusError(
+  code: string,
+  message: string,
+  isDelete: boolean,
+): string {
+  if (code === "P0002") {
+    return isDelete
+      ? "This sale detail is already inactive or no longer exists."
+      : "This sale detail is already active or no longer exists.";
+  }
+  if (message === PAYMENT_BALANCE_ERROR) return message;
+  if (message === "This sale is inactive or no longer exists.") return message;
+  if (message === "The selected product is inactive or no longer exists.") {
+    return message;
+  }
+  return isDelete
+    ? "Unable to delete this sale detail."
+    : "Unable to restore this sale detail.";
 }

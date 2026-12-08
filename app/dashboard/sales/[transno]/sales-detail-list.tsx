@@ -6,6 +6,7 @@ import {
   PackageSearch,
   Pencil,
   Plus,
+  RotateCcw,
   Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
@@ -13,6 +14,7 @@ import { useRouter } from "next/navigation";
 import {
   createSaleDetail,
   deleteSaleDetail,
+  restoreSaleDetail,
   updateSaleDetail,
   type SaleDetailMutationResult,
 } from "@/app/actions/sales-details";
@@ -28,6 +30,8 @@ export type SaleDetailRecord = {
   unit: string | null;
   quantity: number;
   unitprice: number | null;
+  is_deleted: boolean;
+  stamp: string | null;
 };
 
 export type SaleDetailProduct = {
@@ -102,13 +106,16 @@ export function SalesDetailList({
       !usedProductCodes.has(product.prodcode) ||
       product.prodcode === selectedDetail?.prodcode,
   );
-  const total = details.reduce(
+  const activeDetails = details.filter((detail) => !detail.is_deleted);
+  const total = activeDetails.reduce(
     (sum, detail) =>
       sum +
       (detail.unitprice === null ? 0 : detail.quantity * detail.unitprice),
     0,
   );
-  const hasUnpricedDetails = details.some((detail) => detail.unitprice === null);
+  const hasUnpricedDetails = activeDetails.some(
+    (detail) => detail.unitprice === null,
+  );
   const amountPaid = payments.reduce(
     (sum, payment) => sum + (payment.amount ?? 0),
     0,
@@ -186,6 +193,19 @@ export function SalesDetailList({
       }
 
       setFeedback({ message: "Sale detail removed.", isError: false });
+      router.refresh();
+    });
+  }
+
+  function restoreDetail(detail: SaleDetailRecord) {
+    startTransition(async () => {
+      const result = await restoreSaleDetail(transno, detail.prodcode);
+      if (!result.success) {
+        setFeedback({ message: result.error, isError: true });
+        return;
+      }
+
+      setFeedback({ message: "Sale detail restored.", isError: false });
       router.refresh();
     });
   }
@@ -272,6 +292,8 @@ export function SalesDetailList({
                 <th scope="col">Quantity</th>
                 <th scope="col">Unit price</th>
                 <th scope="col">Line total</th>
+                {canDelete && <th scope="col">Status</th>}
+                {canDelete && <th scope="col">Stamp</th>}
                 {(canEdit || canDelete) && (
                   <th scope="col">
                     <span className="sr-only">Actions</span>
@@ -298,10 +320,18 @@ export function SalesDetailList({
                       ? "Price unavailable"
                       : formatPrice(detail.quantity * detail.unitprice)}
                   </td>
+                  {canDelete && (
+                    <td>{detail.is_deleted ? "Inactive" : "Active"}</td>
+                  )}
+                  {canDelete && (
+                    <td className="text-xs text-[#69766f]">
+                      {detail.stamp || "—"}
+                    </td>
+                  )}
                   {(canEdit || canDelete) && (
                     <td className="text-right">
                       <div className="flex flex-wrap justify-end gap-2">
-                        {canEdit && (
+                        {canEdit && !detail.is_deleted && (
                           <button
                             aria-label={`Edit ${detail.description || detail.prodcode}`}
                             className="user-action-button"
@@ -312,25 +342,37 @@ export function SalesDetailList({
                             <span>Edit</span>
                           </button>
                         )}
-                        {canDelete && (
-                          <button
-                            aria-label={`Remove ${detail.description || detail.prodcode}`}
-                            className="user-action-button"
-                            disabled={isPending}
-                            onClick={() => removeDetail(detail)}
-                            type="button"
-                          >
-                            <Trash2 aria-hidden="true" size={15} />
-                            <span>Remove</span>
-                          </button>
-                        )}
+                        {canDelete &&
+                          (detail.is_deleted ? (
+                            <button
+                              aria-label={`Restore ${detail.description || detail.prodcode}`}
+                              className="user-action-button"
+                              disabled={isPending}
+                              onClick={() => restoreDetail(detail)}
+                              type="button"
+                            >
+                              <RotateCcw aria-hidden="true" size={15} />
+                              <span>Restore</span>
+                            </button>
+                          ) : (
+                            <button
+                              aria-label={`Remove ${detail.description || detail.prodcode}`}
+                              className="user-action-button"
+                              disabled={isPending}
+                              onClick={() => removeDetail(detail)}
+                              type="button"
+                            >
+                              <Trash2 aria-hidden="true" size={15} />
+                              <span>Remove</span>
+                            </button>
+                          ))}
                       </div>
                     </td>
                   )}
                 </tr>
               ))}
             </tbody>
-            {details.length > 0 && (
+            {activeDetails.length > 0 && (
               <tfoot>
                 <tr>
                   <th className="text-right" colSpan={3} scope="row">
@@ -339,6 +381,7 @@ export function SalesDetailList({
                   <td>
                     {hasUnpricedDetails ? "Price unavailable" : formatPrice(total)}
                   </td>
+                  {canDelete && <td colSpan={2} />}
                   {(canEdit || canDelete) && <td />}
                 </tr>
               </tfoot>

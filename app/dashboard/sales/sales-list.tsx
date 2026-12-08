@@ -1,11 +1,21 @@
 "use client";
 
-import { ArrowLeft, Plus, ReceiptText, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  ReceiptText,
+  RotateCcw,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   createSaleHeader,
+  deleteSaleHeader,
+  restoreSaleHeader,
   type SaleMutationResult,
+  type SaleStatusMutationResult,
 } from "@/app/actions/sales";
 import { formatBalance } from "@/lib/sales-balances";
 
@@ -17,6 +27,8 @@ export type SaleRecord = {
   empno: string;
   salespersonName: string | null;
   balance: number | null;
+  is_deleted: boolean;
+  stamp: string | null;
 };
 
 export type SalespersonOption = {
@@ -36,6 +48,7 @@ export function SalesList({
   canAdd,
   canViewDetails,
   canViewBalances,
+  canChangeStatus,
   today,
 }: {
   sales: SaleRecord[];
@@ -44,10 +57,14 @@ export function SalesList({
   canAdd: boolean;
   canViewDetails: boolean;
   canViewBalances: boolean;
+  canChangeStatus: boolean;
   today: string;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "active" | "inactive" | "all"
+  >("active");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [feedback, setFeedback] = useState<{
@@ -62,7 +79,12 @@ export function SalesList({
   }, [dialogOpen]);
 
   const normalizedQuery = query.trim().toLowerCase();
-  const visibleSales = sales.filter((sale) =>
+  const statusSales = sales.filter((sale) => {
+    if (!canChangeStatus || statusFilter === "active") return !sale.is_deleted;
+    if (statusFilter === "inactive") return sale.is_deleted;
+    return true;
+  });
+  const visibleSales = statusSales.filter((sale) =>
     [
       sale.transno,
       sale.salesdate ?? "",
@@ -102,6 +124,29 @@ export function SalesList({
     setDialogOpen(true);
   }
 
+  function changeSaleStatus(sale: SaleRecord, restore: boolean) {
+    if (
+      !restore &&
+      !window.confirm(`Move sale ${sale.transno} to inactive sales?`)
+    ) {
+      return;
+    }
+
+    setFeedback(null);
+    startTransition(async () => {
+      const result: SaleStatusMutationResult = restore
+        ? await restoreSaleHeader(sale.transno)
+        : await deleteSaleHeader(sale.transno);
+      if (!result.success) {
+        setFeedback({ message: result.error, isError: true });
+        return;
+      }
+
+      setFeedback({ message: result.message, isError: false });
+      router.refresh();
+    });
+  }
+
   return (
     <section className="users-main">
       <a
@@ -127,7 +172,7 @@ export function SalesList({
           </p>
         </div>
         <p className="text-sm font-semibold text-[#55657d]">
-          {visibleSales.length} of {sales.length} sales
+          {visibleSales.length} of {statusSales.length} sales
         </p>
         {canAdd && (
           <button
@@ -153,6 +198,37 @@ export function SalesList({
 
       <section aria-label="Sales list">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+          {canChangeStatus && (
+            <div
+              aria-label="Filter sales by status"
+              className="user-filter-group"
+              role="group"
+            >
+              {(["active", "inactive", "all"] as const).map((status) => {
+                const count = sales.filter((sale) =>
+                  status === "all" ? true : sale.is_deleted === (status === "inactive"),
+                ).length;
+                const label =
+                  status === "active"
+                    ? "Active"
+                    : status === "inactive"
+                      ? "Inactive"
+                      : "All";
+                return (
+                  <button
+                    aria-pressed={statusFilter === status}
+                    className={`user-filter ${statusFilter === status ? "user-filter-selected" : ""}`}
+                    key={status}
+                    onClick={() => setStatusFilter(status)}
+                    type="button"
+                  >
+                    <span>{label}</span>
+                    <span className="user-filter-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <label className="user-search">
             <Search aria-hidden="true" className="text-[#829087]" size={18} />
             <span className="sr-only">
@@ -175,13 +251,20 @@ export function SalesList({
                 <th scope="col">Customer</th>
                 <th scope="col">Salesperson</th>
                 {canViewBalances && <th scope="col">Balance</th>}
+                {canChangeStatus && <th scope="col">Status</th>}
+                {canChangeStatus && <th scope="col">Stamp</th>}
+                {canChangeStatus && (
+                  <th scope="col">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
               {visibleSales.map((sale) => (
                 <tr key={sale.transno}>
                   <td>
-                    {canViewDetails ? (
+                    {canViewDetails && !sale.is_deleted ? (
                       <a
                         className="block font-semibold text-[#315b48] no-underline hover:underline"
                         href={`/dashboard/sales/${encodeURIComponent(sale.transno)}`}
@@ -215,7 +298,33 @@ export function SalesList({
                   </td>
                   {canViewBalances && (
                     <td className="font-semibold text-[#172a24]">
-                      {formatBalance(sale.balance)}
+                      {sale.is_deleted ? "—" : formatBalance(sale.balance)}
+                    </td>
+                  )}
+                  {canChangeStatus && (
+                    <td>{sale.is_deleted ? "Inactive" : "Active"}</td>
+                  )}
+                  {canChangeStatus && (
+                    <td className="text-xs text-[#69766f]">{sale.stamp || "—"}</td>
+                  )}
+                  {canChangeStatus && (
+                    <td className="text-right">
+                      <button
+                        aria-label={`${sale.is_deleted ? "Restore" : "Deactivate"} sale ${sale.transno}`}
+                        className="user-action-button"
+                        disabled={isPending}
+                        onClick={() =>
+                          changeSaleStatus(sale, sale.is_deleted)
+                        }
+                        type="button"
+                      >
+                        {sale.is_deleted ? (
+                          <RotateCcw aria-hidden="true" size={15} />
+                        ) : (
+                          <Trash2 aria-hidden="true" size={15} />
+                        )}
+                        <span>{sale.is_deleted ? "Restore" : "Deactivate"}</span>
+                      </button>
                     </td>
                   )}
                 </tr>
@@ -228,7 +337,7 @@ export function SalesList({
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="font-semibold text-[#172a24]">
-                    {canViewDetails ? (
+                    {canViewDetails && !sale.is_deleted ? (
                       <a
                         className="text-[#315b48] no-underline hover:underline"
                         href={`/dashboard/sales/${encodeURIComponent(sale.transno)}`}
@@ -268,11 +377,43 @@ export function SalesList({
                   <div>
                     <dt className="text-xs text-[#69766f]">Balance</dt>
                     <dd className="mt-1 font-semibold text-[#172a24]">
-                      {formatBalance(sale.balance)}
+                      {sale.is_deleted ? "—" : formatBalance(sale.balance)}
                     </dd>
                   </div>
                 )}
+                {canChangeStatus && (
+                  <>
+                    <div>
+                      <dt className="text-xs text-[#69766f]">Status</dt>
+                      <dd className="mt-1 font-medium text-[#172a24]">
+                        {sale.is_deleted ? "Inactive" : "Active"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#69766f]">Stamp</dt>
+                      <dd className="mt-1 text-xs text-[#69766f]">
+                        {sale.stamp || "—"}
+                      </dd>
+                    </div>
+                  </>
+                )}
               </dl>
+              {canChangeStatus && (
+                <button
+                  aria-label={`${sale.is_deleted ? "Restore" : "Deactivate"} sale ${sale.transno}`}
+                  className="user-action-button mt-3"
+                  disabled={isPending}
+                  onClick={() => changeSaleStatus(sale, sale.is_deleted)}
+                  type="button"
+                >
+                  {sale.is_deleted ? (
+                    <RotateCcw aria-hidden="true" size={15} />
+                  ) : (
+                    <Trash2 aria-hidden="true" size={15} />
+                  )}
+                  <span>{sale.is_deleted ? "Restore" : "Deactivate"}</span>
+                </button>
+              )}
             </article>
           ))}
 
@@ -289,7 +430,11 @@ export function SalesList({
               <p className="mt-1 text-sm text-[#69766f]">
                 {normalizedQuery
                   ? "Try another transaction, customer, salesperson, or date."
-                  : "Sale transactions will appear here when available."}
+                  : statusFilter === "inactive"
+                    ? "Inactive sale transactions will appear here."
+                    : statusFilter === "all"
+                      ? "No sale transactions are available."
+                      : "Sale transactions will appear here when available."}
               </p>
             </div>
           )}

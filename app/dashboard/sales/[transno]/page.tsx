@@ -37,6 +37,7 @@ export default async function SaleDetailPage({
 
   const permissions = await getSalesPermissions(access);
   if (!permissions.has("sale_detail_view")) redirect("/dashboard/sales");
+  const canChangeDetailStatus = permissions.has("sale_detail_delete");
 
   const admin = createSupabaseAdminClient();
   const { data: sale, error: saleError } = await admin
@@ -49,6 +50,14 @@ export default async function SaleDetailPage({
   if (saleError) throw new Error(`Unable to load sale: ${saleError.message}`);
   if (!sale) notFound();
 
+  let detailsQuery = admin
+    .from("salesdetail")
+    .select("transno, prodcode, quantity, unitprice, is_deleted, stamp")
+    .eq("transno", transno);
+  if (!canChangeDetailStatus) {
+    detailsQuery = detailsQuery.eq("is_deleted", false);
+  }
+
   const [
     detailsResult,
     paymentsResult,
@@ -56,12 +65,7 @@ export default async function SaleDetailPage({
     customerResult,
     employeeResult,
   ] = await Promise.all([
-    admin
-      .from("salesdetail")
-      .select("transno, prodcode, quantity, unitprice")
-      .eq("transno", transno)
-      .eq("is_deleted", false)
-      .order("prodcode"),
+    detailsQuery.order("prodcode"),
     admin
       .from("payment")
       .select("orno, paydate, amount")
@@ -155,6 +159,8 @@ export default async function SaleDetailPage({
       quantity: Number(detail.quantity),
       unitprice:
         detail.unitprice === null ? null : Number(detail.unitprice),
+      is_deleted: canChangeDetailStatus ? detail.is_deleted : false,
+      stamp: canChangeDetailStatus ? detail.stamp : null,
     };
   });
   const payments: PaymentRow[] = (paymentsResult.data ?? []).map((payment) => ({
@@ -177,7 +183,7 @@ export default async function SaleDetailPage({
       />
       <SalesDetailList
         canAdd={permissions.has("sale_detail_add")}
-        canDelete={permissions.has("sale_detail_delete")}
+        canDelete={canChangeDetailStatus}
         canEdit={permissions.has("sale_detail_edit")}
         canRecordPayment={permissions.has("sale_edit")}
         customerName={customerResult.data?.custname ?? sale.custno}

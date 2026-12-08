@@ -34,13 +34,15 @@ export default async function SalesPage() {
   const admin = createSupabaseAdminClient();
   const today = new Date().toISOString().slice(0, 10);
   const canViewBalances = permissions.has("sale_detail_view");
+  const canChangeStatus = permissions.has("sale_delete");
+  let salesQuery = admin
+    .from("sales")
+    .select("transno, salesdate, custno, empno, is_deleted, stamp")
+    .order("salesdate", { ascending: false })
+    .order("transno", { ascending: false });
+  if (!canChangeStatus) salesQuery = salesQuery.eq("is_deleted", false);
   const [salesResult, customersResult, employeesResult] = await Promise.all([
-    admin
-      .from("sales")
-      .select("transno, salesdate, custno, empno")
-      .eq("is_deleted", false)
-      .order("salesdate", { ascending: false })
-      .order("transno", { ascending: false }),
+    salesQuery,
     admin
       .from("customer")
       .select("custno, custname, is_deleted")
@@ -72,10 +74,11 @@ export default async function SalesPage() {
   const employees = (employeesResult.data ?? []) as EmployeeRow[];
   const balanceByTransaction = new Map<string, number | null>();
   const salesRows = salesResult.data ?? [];
-  if (canViewBalances && salesRows.length > 0) {
+  const activeSalesRows = salesRows.filter((sale) => !sale.is_deleted);
+  if (canViewBalances && activeSalesRows.length > 0) {
     const { data: balances, error: balancesError } = await admin.rpc(
       "sale_balance_summary",
-      { p_transnos: salesRows.map((sale) => sale.transno) },
+      { p_transnos: activeSalesRows.map((sale) => sale.transno) },
     );
     if (balancesError) {
       throw new Error(
@@ -99,7 +102,7 @@ export default async function SalesPage() {
       .filter(Boolean)
       .join(" ");
     const balance = balanceByTransaction.get(sale.transno);
-    if (canViewBalances && balance === undefined) {
+    if (canViewBalances && !sale.is_deleted && balance === undefined) {
       throw new Error(`Transaction balance is missing for ${sale.transno}.`);
     }
 
@@ -110,7 +113,9 @@ export default async function SalesPage() {
       customerName: customerNameByNumber.get(sale.custno) ?? null,
       empno: sale.empno,
       salespersonName: salespersonName || null,
-      balance: balance ?? null,
+      balance: balance === undefined ? null : balance,
+      is_deleted: canChangeStatus ? sale.is_deleted : false,
+      stamp: canChangeStatus ? sale.stamp : null,
     };
   });
 
@@ -139,6 +144,7 @@ export default async function SalesPage() {
         canAdd={permissions.has("sale_add")}
         canViewDetails={permissions.has("sale_detail_view")}
         canViewBalances={canViewBalances}
+        canChangeStatus={canChangeStatus}
         customers={customerOptions}
         sales={sales}
         salespeople={salespersonOptions}

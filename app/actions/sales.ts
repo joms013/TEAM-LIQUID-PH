@@ -9,9 +9,14 @@ export type SaleMutationResult =
   | { success: true; transno: string }
   | { success: false; error: string };
 
+export type SaleStatusMutationResult =
+  | { success: true; message: string }
+  | { success: false; error: string };
+
 const CUSTOMER_NUMBER = /^C\d{4}$/;
 const EMPLOYEE_NUMBER = /^\d{5}$/;
 const SALES_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TRANSACTION_NUMBER = /^TR\d{6}$/;
 
 export async function createSaleHeader(
   formData: FormData,
@@ -115,6 +120,90 @@ export async function createSaleHeader(
     success: false,
     error: "A sale was created at the same time. Please submit again.",
   };
+}
+
+async function setSaleStatus(
+  transno: string,
+  isDeleted: boolean,
+): Promise<SaleStatusMutationResult> {
+  const access = await getDashboardAccess();
+  if (!hasModuleAccess(access, "sales")) {
+    return { success: false, error: "You do not have access to sales." };
+  }
+  const permissions = await getSalesPermissions(access);
+  if (!permissions.has("sale_delete")) {
+    return {
+      success: false,
+      error: "You do not have permission to change sale status.",
+    };
+  }
+  if (!TRANSACTION_NUMBER.test(transno)) {
+    return { success: false, error: "Choose a valid sale." };
+  }
+
+  const { data, error } = await createSupabaseAdminClient().rpc(
+    "set_sale_status",
+    {
+      p_transno: transno,
+      p_is_deleted: isDeleted,
+      p_actor: access.email || access.userId,
+    },
+  );
+  if (error) {
+    if (
+      error.code === "P0001" &&
+      error.message ===
+        "Restore the linked customer and employee before restoring this sale."
+    ) {
+      return { success: false, error: error.message };
+    }
+    if (
+      error.code === "P0001" &&
+      error.message.startsWith("Cannot delete sales row")
+    ) {
+      return {
+        success: false,
+        error: "This sale has active line items or payments and cannot be deactivated.",
+      };
+    }
+    if (error.code === "P0002") {
+      return {
+        success: false,
+        error: isDeleted
+          ? "This sale is already inactive or no longer exists."
+          : "This sale is already active or no longer exists.",
+      };
+    }
+    return { success: false, error: "Unable to update this sale's status." };
+  }
+  if (data !== transno) {
+    return {
+      success: false,
+      error: "The sale status was updated, but the transaction could not be verified.",
+    };
+  }
+
+  revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/customer");
+  revalidatePath(`/dashboard/sales/${encodeURIComponent(transno)}`);
+  return {
+    success: true,
+    message: isDeleted
+      ? `Sale ${transno} moved to inactive.`
+      : `Sale ${transno} restored.`,
+  };
+}
+
+export async function deleteSaleHeader(
+  transno: string,
+): Promise<SaleStatusMutationResult> {
+  return setSaleStatus(transno, true);
+}
+
+export async function restoreSaleHeader(
+  transno: string,
+): Promise<SaleStatusMutationResult> {
+  return setSaleStatus(transno, false);
 }
 
 function isValidSalesDate(value: string): boolean {

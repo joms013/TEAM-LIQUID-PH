@@ -91,6 +91,7 @@ export async function recordSalePayment(
   }
 
   revalidatePath("/dashboard/sales");
+  revalidatePath("/dashboard/customer");
   revalidatePath(`/dashboard/sales/${encodeURIComponent(transno)}`);
   return { success: true, orno: data };
 }
