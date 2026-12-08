@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hope, Inc. ERP</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js"></script>
 <style>
 :root{--bg:#eef3fb;--pn:#fff;--gl:rgba(255,255,255,.8);--edge:rgba(255,255,255,.85);--ink:#101a2b;--mu:#66748a;--ln:rgba(16,26,43,.09);
 --ac:#1f63d8;--ach:#174fb4;--ai:#fff;--wr:#c8402a;--soft:#e6efff;--seg:rgba(16,26,43,.055);--sb:#0f2c6b;--sbi:#c9d7f2;--ring:rgba(31,99,216,.45);
@@ -2289,20 +2289,77 @@ $("#atabs").onkeydown = (event) => {
   tabs[next].click();
 };
 
-function enter(email, fromSupabase) {
+async function denySupabaseSession(message) {
+  const { error } = await sb.auth.signOut();
+  if (error) {
+    console.error("Unable to end a rejected Supabase session:", error.message);
+    throw new Error(
+      "Access was denied, but sign-out failed. Close this page and contact an administrator.",
+    );
+  }
+  throw new Error(message);
+}
+
+async function enter(email, fromSupabase) {
+  if (fromSupabase) {
+    const {
+      data: { user },
+      error: userError,
+    } = await sb.auth.getUser();
+
+    if (userError || !user) {
+      await denySupabaseSession(
+        "We couldn't verify your account. Please sign in again.",
+      );
+    }
+
+    const { data: profile, error: profileError } = await sb
+      .from("account_profiles")
+      .select("role, status, must_change_password")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (profileError || !profile) {
+      await denySupabaseSession(
+        "We couldn't verify account access. Contact your administrator.",
+      );
+    }
+
+    if (profile.status !== "active") {
+      const message =
+        profile.status === "pending"
+          ? "Your account is waiting for administrator approval."
+          : "This account is blocked. Contact an administrator.";
+      await denySupabaseSession(message);
+    }
+
+    if (!["superadmin", "admin", "user"].includes(profile.role)) {
+      await denySupabaseSession(
+        "This account has an unsupported role. Contact your administrator.",
+      );
+    }
+
+    if (profile.must_change_password) {
+      show("newpass");
+      say("Set a new password to complete your account setup.", "ok");
+      return;
+    }
+
+    const accountEmail = user.email || email.toLowerCase();
+    openApp({
+      email: accountEmail,
+      name: user.user_metadata?.full_name || accountEmail.split("@")[0],
+      role: profile.role,
+      status: profile.status,
+      mods: [],
+    });
+    return;
+  }
+
   const allUsers = users();
   let user = allUsers.find((item) => item.email == email.toLowerCase());
   if (!user) {
-    if (!fromSupabase) return say("No account found for that email. Register first.", "err");
-    user = {
-      email: email.toLowerCase(),
-      name: email.split("@")[0],
-      role: "user",
-      status: "pending",
-      mods: [],
-    };
-    allUsers.push(user);
-    saveUsers(allUsers);
+    return say("No account found for that email. Register first.", "err");
   }
 
   const blockedMessage = {
@@ -2396,7 +2453,7 @@ $("#f-login").onsubmit = guard(async () => {
   } else {
     await demoCheckPassword(email, $("#l-p").value);
   }
-  enter(email, !!sb);
+  await enter(email, !!sb);
 });
 
 $("#f-reg").onsubmit = guard(async () => {
@@ -2406,7 +2463,7 @@ $("#f-reg").onsubmit = guard(async () => {
     throw new Error("An account with this email already exists. Sign in instead.");
   }
   if (sb) {
-    const { error } = await sb.auth.signUp({
+    const { data, error } = await sb.auth.signUp({
       email,
       password: $("#r-p").value,
       options: {
@@ -2415,6 +2472,15 @@ $("#f-reg").onsubmit = guard(async () => {
       },
     });
     if (error) throw error;
+    if (data.session) {
+      const { error: signOutError } = await sb.auth.signOut();
+      if (signOutError) {
+        console.error("New registration session cleanup failed:", signOutError.message);
+        throw new Error(
+          "Your account request was received, but sign-out failed. Close this page and contact an administrator.",
+        );
+      }
+    }
   } else {
     await demoSetPassword(email, $("#r-p").value);
   }
@@ -2478,7 +2544,11 @@ $("#f-newpass").onsubmit = guard(async () => {
     demoToken = null;
     $("#f-newpass").reset();
     say("Password updated. Opening the app\u2026", "ok");
-    setTimeout(() => enter(saved.email, false), 700);
+    setTimeout(() => {
+      enter(saved.email, false).catch((error) =>
+        say(error.message || "Unable to open the app.", "err"),
+      );
+    }, 700);
     return;
   }
 
@@ -2487,11 +2557,49 @@ $("#f-newpass").onsubmit = guard(async () => {
     show("reset");
     throw new Error("This reset link has expired. Request a new one.");
   }
+  const { data: { user }, error: userError } = await sb.auth.getUser();
+  if (userError || !user) {
+    await denySupabaseSession("This reset link has expired. Request a new one.");
+  }
+
+  const { data: profile, error: profileError } = await sb
+    .from("account_profiles")
+    .select("status, must_change_password")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (profileError || !profile) {
+    await denySupabaseSession(
+      "We couldn't verify account access. Contact your administrator.",
+    );
+  }
+  if (profile.status !== "active") {
+    const message =
+      profile.status === "pending"
+        ? "Your account is waiting for administrator approval."
+        : "This account is blocked. Contact an administrator.";
+    await denySupabaseSession(message);
+  }
+
   const { error } = await sb.auth.updateUser({ password });
   if (error) throw error;
+  if (profile.must_change_password) {
+    const { data: completed, error: completionError } = await sb.rpc(
+      "complete_first_login_password",
+    );
+    if (completionError || !completed) {
+      throw new Error(
+        "Your password was updated, but account setup is incomplete. Please try again.",
+      );
+    }
+  }
   $("#f-newpass").reset();
   say("Password updated. Opening the app\u2026", "ok");
-  setTimeout(() => enter(current.session.user.email, true), 700);
+  setTimeout(() => {
+    enter(current.session.user.email, true).catch((error) => {
+      show("login");
+      say(error.message || "Unable to open the app.", "err");
+    });
+  }, 700);
 });
 
 if (sb) {
@@ -2506,7 +2614,7 @@ if (sb) {
     }
   });
 
-  sb.auth.getSession().then(({ data: sessionData }) => {
+  sb.auth.getSession().then(async ({ data: sessionData }) => {
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     if (linkError) {
       show("reset");
@@ -2517,8 +2625,16 @@ if (sb) {
       show("reset");
       say("That reset link is invalid or has expired. Request a new one.", "err");
     } else if (sessionData.session) {
-      enter(sessionData.session.user.email, true);
+      try {
+        await enter(sessionData.session.user.email, true);
+      } catch (error) {
+        show("login");
+        say(error.message || "Unable to verify your account.", "err");
+      }
     }
+  }).catch((error) => {
+    show("login");
+    say(error.message || "Unable to verify your session.", "err");
   });
 }
 
