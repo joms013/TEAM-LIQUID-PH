@@ -51,11 +51,13 @@ export function EmployeeList({
   canAdd,
   canEdit,
   canDelete,
+  canViewJobHistory,
 }: {
   employees: EmployeeRecord[];
   canAdd: boolean;
   canEdit: boolean;
   canDelete: boolean;
+  canViewJobHistory: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -195,6 +197,14 @@ export function EmployeeList({
         <a className="user-action-button" href="/dashboard/human_resources">
           Departments
         </a>
+        {canViewJobHistory && (
+          <a
+            className="user-action-button"
+            href="/dashboard/human_resources/job-history"
+          >
+            Job history
+          </a>
+        )}
       </div>
 
       <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
