@@ -1,4 +1,4 @@
-import { ArrowUpRight, ShieldCheck, Users } from "lucide-react";
+import { ArrowUpRight, ClipboardList, ShieldCheck, Users } from "lucide-react";
 import { DashboardSidebar, moduleIcons } from "@/app/dashboard/dashboard-sidebar";
 import { getDashboardAccess, DASHBOARD_MODULES } from "@/lib/dashboard-access";
 
@@ -11,6 +11,7 @@ export default async function DashboardPage() {
     access.moduleKeys.includes(module.key),
   );
   const canManageUsers = access.role === "admin" || access.role === "superadmin";
+  const canViewAuditLog = access.role === "superadmin";
 
   return (
     <main className="min-h-screen bg-[#f3f6fc] text-[#172a24]">
@@ -48,7 +49,7 @@ export default async function DashboardPage() {
           </span>
         </div>
 
-        {modules.length > 0 || canManageUsers ? (
+        {modules.length > 0 || canManageUsers || canViewAuditLog ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {modules.map((module) => {
               const Icon = moduleIcons[module.key];
@@ -91,6 +92,28 @@ export default async function DashboardPage() {
                     </span>
                     <span className="mt-1 block text-sm leading-6 text-[#69766f]">
                       Manage accounts, roles, and module permissions.
+                    </span>
+                  </span>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-[#668171] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    size={18}
+                  />
+                </span>
+              </a>
+            )}
+            {canViewAuditLog && (
+              <a className="dashboard-module-card group" href="/dashboard/audit-log">
+                <span className="dashboard-module-icon">
+                  <ClipboardList aria-hidden="true" size={21} />
+                </span>
+                <span className="mt-5 flex items-start justify-between gap-3">
+                  <span>
+                    <span className="block font-semibold text-[#172a24]">
+                      Audit log
+                    </span>
+                    <span className="mt-1 block text-sm leading-6 text-[#69766f]">
+                      Review recorded changes to ERP data.
                     </span>
                   </span>
                   <ArrowUpRight
