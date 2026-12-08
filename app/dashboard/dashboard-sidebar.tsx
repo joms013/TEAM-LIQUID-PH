@@ -2,6 +2,7 @@ import {
   BarChart3,
   Briefcase,
   Boxes,
+  ClipboardList,
   LayoutDashboard,
   ShoppingCart,
   Users,
@@ -75,6 +76,19 @@ export function DashboardSidebar({
           >
             <Users aria-hidden="true" size={18} />
             Users
+          </a>
+        </>
+      )}
+      {access.role === "superadmin" && (
+        <>
+          <p className="users-nav-label">System</p>
+          <a
+            aria-current={currentPath === "/dashboard/audit-log" ? "page" : undefined}
+            className={`users-nav-link ${currentPath === "/dashboard/audit-log" ? "users-nav-current" : ""}`}
+            href="/dashboard/audit-log"
+          >
+            <ClipboardList aria-hidden="true" size={18} />
+            Audit log
           </a>
         </>
       )}
