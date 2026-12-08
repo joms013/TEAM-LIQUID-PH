@@ -19,6 +19,7 @@ import {
   updateCustomer,
   type CustomerMutationResult,
 } from "@/app/actions/customers";
+import { formatBalance } from "@/lib/sales-balances";
 
 export type CustomerRecord = {
   custno: string;
@@ -26,6 +27,7 @@ export type CustomerRecord = {
   address: string | null;
   payterm: "COD" | "30D" | "45D" | null;
   is_deleted: boolean;
+  balance: number | null;
 };
 
 type PaymentFilter = "all" | NonNullable<CustomerRecord["payterm"]>;
@@ -43,11 +45,13 @@ export function CustomerList({
   canAdd,
   canEdit,
   canDelete,
+  showBalances,
 }: {
   customers: CustomerRecord[];
   canAdd: boolean;
   canEdit: boolean;
   canDelete: boolean;
+  showBalances: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -157,6 +161,8 @@ export function CustomerList({
           </h1>
           <p className="mt-2 text-sm text-[#69766f]">
             Browse customer accounts and payment terms.
+            {showBalances &&
+              " Balances use active transactions; incomplete totals show as unavailable."}
           </p>
         </div>
         <p className="text-sm font-semibold text-[#55657d]">
@@ -243,6 +249,7 @@ export function CustomerList({
                 <th scope="col">Customer</th>
                 <th scope="col">Address</th>
                 <th scope="col">Payment terms</th>
+                {showBalances && <th scope="col">Outstanding balance</th>}
                 {(canEdit || canDelete) && <th scope="col"><span className="sr-only">Actions</span></th>}
               </tr>
             </thead>
@@ -262,6 +269,11 @@ export function CustomerList({
                   <td>
                     <span className="user-role">{customer.payterm || "Not set"}</span>
                   </td>
+                  {showBalances && (
+                    <td className="font-semibold text-[#172a24]">
+                      {formatBalance(customer.balance)}
+                    </td>
+                  )}
                   {(canEdit || canDelete) && (
                     <td className="text-right">
                       <div className="flex flex-wrap justify-end gap-2">
@@ -317,6 +329,14 @@ export function CustomerList({
               <p className="mt-3 text-sm leading-5 text-[#55657d]">
                 {customer.address || "Address not provided"}
               </p>
+              {showBalances && (
+                <p className="mt-3 text-sm">
+                  <span className="text-[#69766f]">Outstanding balance: </span>
+                  <span className="font-semibold text-[#172a24]">
+                    {formatBalance(customer.balance)}
+                  </span>
+                </p>
+              )}
               {(canEdit || canDelete) && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {canEdit && !customer.is_deleted && (

@@ -137,6 +137,12 @@ export function DepartmentList({
         <ArrowLeft aria-hidden="true" size={16} />
         All modules
       </a>
+      <a
+        className="user-action-button"
+        href="/dashboard/human_resources/employees"
+      >
+        Employees
+      </a>
 
       <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
