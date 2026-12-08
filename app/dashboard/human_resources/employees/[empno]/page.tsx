@@ -47,15 +47,24 @@ export default async function EmployeeProfilePage({
   }
   if (!employee) notFound();
 
-  const { data: currentJobRow, error: currentJobError } = await admin
-    .from("employee_current_job")
-    .select("jobdesc, deptcode, deptname, effective_since")
-    .eq("empno", empno)
-    .maybeSingle();
-  if (currentJobError) {
-    throw new Error(
-      `Unable to load current employee assignment: ${currentJobError.message}`,
-    );
+  let currentJobRow: {
+    jobdesc: string | null;
+    deptcode: string | null;
+    deptname: string | null;
+    effective_since: string | null;
+  } | null = null;
+  if (canViewJobHistory) {
+    const { data, error } = await admin
+      .from("employee_current_job")
+      .select("jobdesc, deptcode, deptname, effective_since")
+      .eq("empno", empno)
+      .maybeSingle();
+    if (error) {
+      throw new Error(
+        `Unable to load current employee assignment: ${error.message}`,
+      );
+    }
+    currentJobRow = data;
   }
 
   let timeline: EmployeeJobTimelineEntry[] = [];

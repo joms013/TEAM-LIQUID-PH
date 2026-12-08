@@ -166,50 +166,54 @@ export function EmployeeProfile({
             </div>
           </dl>
 
-          <div className="mt-8 border-t border-[#e4e9e3] pt-6">
-            <h3 className="flex items-center gap-2 font-semibold text-[#172a24]">
-              <BriefcaseBusiness
-                aria-hidden="true"
-                className="text-[#668171]"
-                size={18}
-              />
-              Current assignment
-            </h3>
-            {currentJob ? (
-              <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#69766f]">
-                    Job
-                  </dt>
-                  <dd className="mt-1 font-medium text-[#172a24]">
-                    {currentJob.jobdesc || "Not assigned"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#69766f]">
-                    Department
-                  </dt>
-                  <dd className="mt-1 flex items-center gap-1 font-medium text-[#172a24]">
-                    <MapPin aria-hidden="true" size={14} />
-                    {currentJob.deptname || currentJob.deptcode || "Not assigned"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-[#69766f]">
-                    Effective since
-                  </dt>
-                  <dd className="mt-1 flex items-center gap-1 font-medium text-[#172a24]">
-                    <CalendarDays aria-hidden="true" size={14} />
-                    {formatDate(currentJob.effective_since)}
-                  </dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="mt-3 text-sm text-[#69766f]">
-                No current job assignment is recorded.
-              </p>
-            )}
-          </div>
+          {canViewJobHistory && (
+            <div className="mt-8 border-t border-[#e4e9e3] pt-6">
+              <h3 className="flex items-center gap-2 font-semibold text-[#172a24]">
+                <BriefcaseBusiness
+                  aria-hidden="true"
+                  className="text-[#668171]"
+                  size={18}
+                />
+                Current assignment
+              </h3>
+              {currentJob ? (
+                <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[#69766f]">
+                      Job
+                    </dt>
+                    <dd className="mt-1 font-medium text-[#172a24]">
+                      {currentJob.jobdesc || "Not assigned"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[#69766f]">
+                      Department
+                    </dt>
+                    <dd className="mt-1 flex items-center gap-1 font-medium text-[#172a24]">
+                      <MapPin aria-hidden="true" size={14} />
+                      {currentJob.deptname ||
+                        currentJob.deptcode ||
+                        "Not assigned"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-[#69766f]">
+                      Effective since
+                    </dt>
+                    <dd className="mt-1 flex items-center gap-1 font-medium text-[#172a24]">
+                      <CalendarDays aria-hidden="true" size={14} />
+                      {formatDate(currentJob.effective_since)}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                <p className="mt-3 text-sm text-[#69766f]">
+                  No current job assignment is recorded.
+                </p>
+              )}
+            </div>
+          )}
         </section>
 
         <section

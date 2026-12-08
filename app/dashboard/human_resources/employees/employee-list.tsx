@@ -104,17 +104,23 @@ export function EmployeeList({
   ).sort((first, second) => first[1].localeCompare(second[1]));
   const visibleEmployees = filteredByEmployment.filter((employee) => {
     const matchesDepartment =
-      departmentFilter === "all" || employee.deptcode === departmentFilter;
+      !canViewJobHistory ||
+      departmentFilter === "all" ||
+      employee.deptcode === departmentFilter;
     const matchesGender =
       genderFilter === "all" || employee.gender === genderFilter;
     const searchableFields = [
       employee.empno,
       employee.firstname,
       employee.lastname,
-      employee.jobcode,
-      employee.jobdesc,
-      employee.deptcode,
-      employee.deptname,
+      ...(canViewJobHistory
+        ? [
+            employee.jobcode,
+            employee.jobdesc,
+            employee.deptcode,
+            employee.deptname,
+          ]
+        : []),
       employee.sepdate,
       employee.employmentStatus,
     ];
@@ -291,7 +297,9 @@ export function EmployeeList({
           <label className="user-search">
             <Search aria-hidden="true" className="text-[#829087]" size={18} />
             <span className="sr-only">
-              Search employees by number, name, job, department, or status
+              {canViewJobHistory
+                ? "Search employees by number, name, job, department, or status"
+                : "Search employees by number, name, or status"}
             </span>
             <input
               onChange={(event) => setQuery(event.target.value)}
@@ -300,20 +308,22 @@ export function EmployeeList({
               value={query}
             />
           </label>
-          <label className="user-field w-full max-w-[220px]">
-            <span>Department</span>
-            <select
-              onChange={(event) => setDepartmentFilter(event.target.value)}
-              value={departmentFilter}
-            >
-              <option value="all">All departments</option>
-              {departments.map(([deptcode, deptname]) => (
-                <option key={deptcode} value={deptcode}>
-                  {deptname}
-                </option>
-              ))}
-            </select>
-          </label>
+          {canViewJobHistory && (
+            <label className="user-field w-full max-w-[220px]">
+              <span>Department</span>
+              <select
+                onChange={(event) => setDepartmentFilter(event.target.value)}
+                value={departmentFilter}
+              >
+                <option value="all">All departments</option>
+                {departments.map(([deptcode, deptname]) => (
+                  <option key={deptcode} value={deptcode}>
+                    {deptname}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="user-field w-full max-w-[180px]">
             <span>Gender</span>
             <select
@@ -337,8 +347,12 @@ export function EmployeeList({
             <thead>
               <tr>
                 <th scope="col">Employee</th>
-                <th scope="col">Job title</th>
-                <th scope="col">Department</th>
+                {canViewJobHistory && (
+                  <>
+                    <th scope="col">Job title</th>
+                    <th scope="col">Department</th>
+                  </>
+                )}
                 <th scope="col">Gender</th>
                 <th scope="col">Hire date</th>
                 <th scope="col">Employment</th>
@@ -365,10 +379,16 @@ export function EmployeeList({
                       {employee.empno}
                     </span>
                   </td>
-                  <td>{employee.jobdesc || "Not assigned"}</td>
-                  <td>
-                    {employee.deptname || employee.deptcode || "Not assigned"}
-                  </td>
+                  {canViewJobHistory && (
+                    <>
+                      <td>{employee.jobdesc || "Not assigned"}</td>
+                      <td>
+                        {employee.deptname ||
+                          employee.deptcode ||
+                          "Not assigned"}
+                      </td>
+                    </>
+                  )}
                   <td>
                     {employee.gender === "F"
                       ? "Female"
@@ -468,18 +488,24 @@ export function EmployeeList({
                 />
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <dt className="text-xs text-[#69766f]">Job title</dt>
-                  <dd className="mt-1 font-medium text-[#172a24]">
-                    {employee.jobdesc || "Not assigned"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-[#69766f]">Department</dt>
-                  <dd className="mt-1 font-medium text-[#172a24]">
-                    {employee.deptname || employee.deptcode || "Not assigned"}
-                  </dd>
-                </div>
+                {canViewJobHistory && (
+                  <>
+                    <div>
+                      <dt className="text-xs text-[#69766f]">Job title</dt>
+                      <dd className="mt-1 font-medium text-[#172a24]">
+                        {employee.jobdesc || "Not assigned"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#69766f]">Department</dt>
+                      <dd className="mt-1 font-medium text-[#172a24]">
+                        {employee.deptname ||
+                          employee.deptcode ||
+                          "Not assigned"}
+                      </dd>
+                    </div>
+                  </>
+                )}
                 <div>
                   <dt className="text-xs text-[#69766f]">Gender</dt>
                   <dd className="mt-1 font-medium text-[#172a24]">

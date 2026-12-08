@@ -22,6 +22,7 @@ export default async function EmployeesPage() {
     getJobHistoryPermissions(access),
   ]);
   const canDelete = permissions.has("employee_delete");
+  const canViewJobHistory = jobHistoryPermissions.has("job_history_view");
   const admin = createSupabaseAdminClient();
   let employeeQuery = admin
     .from("employee")
@@ -49,7 +50,7 @@ export default async function EmployeesPage() {
     }
   >();
 
-  if (employeeNumbers.length > 0) {
+  if (canViewJobHistory && employeeNumbers.length > 0) {
     const { data: currentJobs, error: currentJobsError } = await admin
       .from("employee_current_job")
       .select("empno, jobcode, jobdesc, deptcode, deptname")
@@ -97,7 +98,7 @@ export default async function EmployeesPage() {
         canAdd={permissions.has("employee_add")}
         canEdit={permissions.has("employee_edit")}
         canDelete={canDelete}
-        canViewJobHistory={jobHistoryPermissions.has("job_history_view")}
+        canViewJobHistory={canViewJobHistory}
         employees={employees}
       />
     </main>
