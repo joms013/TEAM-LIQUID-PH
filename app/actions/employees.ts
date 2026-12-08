@@ -16,6 +16,7 @@ type EmployeeFields = {
   gender: "M" | "F" | null;
   birthdate: string | null;
   hiredate: string | null;
+  sepdate: string | null;
 };
 
 const employeePath = "/dashboard/human_resources/employees";
@@ -44,6 +45,7 @@ function readEmployeeFields(formData: FormData): EmployeeFields | string {
   const gender = String(formData.get("gender") ?? "");
   const birthdate = String(formData.get("birthdate") ?? "").trim();
   const hiredate = String(formData.get("hiredate") ?? "").trim();
+  const sepdate = String(formData.get("sepdate") ?? "").trim();
 
   if (firstname.length < 1 || firstname.length > 15) {
     return "Enter a first name between 1 and 15 characters.";
@@ -60,6 +62,9 @@ function readEmployeeFields(formData: FormData): EmployeeFields | string {
   if (hiredate && !isValidDate(hiredate)) {
     return "Enter a valid hire date.";
   }
+  if (sepdate && !isValidDate(sepdate)) {
+    return "Enter a valid separation date.";
+  }
 
   return {
     firstname,
@@ -67,6 +72,7 @@ function readEmployeeFields(formData: FormData): EmployeeFields | string {
     gender: gender === "" ? null : gender,
     birthdate: birthdate || null,
     hiredate: hiredate || null,
+    sepdate: sepdate || null,
   };
 }
 
@@ -74,7 +80,9 @@ async function nextEmployeeNumber(): Promise<string | null> {
   const { data, error } = await createSupabaseAdminClient()
     .from("employee")
     .select("empno");
-  if (error) throw new Error(`Unable to assign an employee number: ${error.message}`);
+  if (error) {
+    throw new Error(`Unable to assign an employee number: ${error.message}`);
+  }
 
   const usedNumbers = new Set((data ?? []).map((employee) => employee.empno));
   let highestNumber = 0;
@@ -149,4 +157,66 @@ export async function updateEmployee(
 
   revalidatePath(employeePath);
   return { success: "Employee changes saved." };
+}
+
+export async function deleteEmployee(
+  empno: string,
+): Promise<EmployeeMutationResult> {
+  if (!(await mayManageEmployee("employee_delete"))) {
+    return { error: "You do not have permission to archive employees." };
+  }
+  if (!/^[A-Za-z0-9]{1,5}$/.test(empno)) {
+    return { error: "Choose a valid employee." };
+  }
+
+  const { data, error } = await createSupabaseAdminClient()
+    .from("employee")
+    .update({ is_deleted: true })
+    .eq("empno", empno)
+    .eq("is_deleted", false)
+    .select("empno")
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "P0001") {
+      return {
+        error:
+          "This employee has active job-history or sales records and cannot be archived.",
+      };
+    }
+    return { error: "Unable to archive this employee." };
+  }
+  if (!data) {
+    return { error: "This employee is already archived or no longer exists." };
+  }
+
+  revalidatePath(employeePath);
+  return { success: `Employee ${empno} archived.` };
+}
+
+export async function restoreEmployee(
+  empno: string,
+): Promise<EmployeeMutationResult> {
+  if (!(await mayManageEmployee("employee_delete"))) {
+    return { error: "You do not have permission to restore employees." };
+  }
+  if (!/^[A-Za-z0-9]{1,5}$/.test(empno)) {
+    return { error: "Choose a valid employee." };
+  }
+
+  const { data, error } = await createSupabaseAdminClient()
+    .from("employee")
+    .update({ is_deleted: false })
+    .eq("empno", empno)
+    .eq("is_deleted", true)
+    .select("empno")
+    .maybeSingle();
+
+  if (error) return { error: "Unable to restore this employee." };
+  if (!data) {
+    return { error: "This employee is already active or no longer exists." };
+  }
+
+  revalidatePath(employeePath);
+  return { success: `Employee ${empno} restored.` };
 }

@@ -8,7 +8,11 @@ const departmentPermissionCodes = [
   "department_edit",
   "department_delete",
 ] as const;
-const employeePermissionCodes = ["employee_add", "employee_edit"] as const;
+const employeePermissionCodes = [
+  "employee_add",
+  "employee_edit",
+  "employee_delete",
+] as const;
 
 export type DepartmentPermissionCode =
   (typeof departmentPermissionCodes)[number];

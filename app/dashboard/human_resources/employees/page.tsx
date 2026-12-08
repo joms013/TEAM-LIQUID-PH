@@ -14,62 +14,72 @@ export default async function EmployeesPage() {
   const access = await getDashboardAccess();
   if (!hasModuleAccess(access, "human_resources")) redirect("/dashboard");
 
+  const permissions = await getEmployeePermissions(access);
+  const canDelete = permissions.has("employee_delete");
   const admin = createSupabaseAdminClient();
-  const { data: currentEmployees, error: currentEmployeesError } = await admin
-    .from("employee_current_job")
-    .select("empno, firstname, lastname, jobcode, jobdesc, deptcode, deptname")
+  let employeeQuery = admin
+    .from("employee")
+    .select(
+      "empno, firstname, lastname, gender, birthdate, hiredate, sepdate, is_deleted",
+    )
     .order("lastname")
     .order("firstname")
     .order("empno");
+  if (!canDelete) employeeQuery = employeeQuery.eq("is_deleted", false);
 
-  if (currentEmployeesError) {
-    throw new Error(
-      `Unable to load current employees: ${currentEmployeesError.message}`,
-    );
+  const { data: employeeRows, error: employeeError } = await employeeQuery;
+  if (employeeError) {
+    throw new Error(`Unable to load employees: ${employeeError.message}`);
   }
 
-  const employeeNumbers = (currentEmployees ?? []).map(
-    (employee) => employee.empno,
-  );
-  const employeeDetailsByNumber = new Map<
+  const employeeNumbers = (employeeRows ?? []).map((employee) => employee.empno);
+  const currentJobsByEmployee = new Map<
     string,
     {
-      gender: "M" | "F" | null;
-      birthdate: string | null;
-      hiredate: string | null;
+      jobcode: string | null;
+      jobdesc: string | null;
+      deptcode: string | null;
+      deptname: string | null;
     }
   >();
 
   if (employeeNumbers.length > 0) {
-    const { data: employeeDetails, error: employeeDetailsError } = await admin
-      .from("employee")
-      .select("empno, gender, birthdate, hiredate")
+    const { data: currentJobs, error: currentJobsError } = await admin
+      .from("employee_current_job")
+      .select("empno, jobcode, jobdesc, deptcode, deptname")
       .in("empno", employeeNumbers);
 
-    if (employeeDetailsError) {
+    if (currentJobsError) {
       throw new Error(
-        `Unable to load employee details: ${employeeDetailsError.message}`,
+        `Unable to load current employee assignments: ${currentJobsError.message}`,
       );
     }
 
-    for (const employee of employeeDetails ?? []) {
-      employeeDetailsByNumber.set(employee.empno, {
-        gender: employee.gender,
-        birthdate: employee.birthdate,
-        hiredate: employee.hiredate,
+    for (const currentJob of currentJobs ?? []) {
+      currentJobsByEmployee.set(currentJob.empno, {
+        jobcode: currentJob.jobcode,
+        jobdesc: currentJob.jobdesc,
+        deptcode: currentJob.deptcode,
+        deptname: currentJob.deptname,
       });
     }
   }
 
-  const employees = (currentEmployees ?? []).map((employee) => ({
-    ...employee,
-    gender: employeeDetailsByNumber.get(employee.empno)?.gender ?? null,
-    birthdate:
-      employeeDetailsByNumber.get(employee.empno)?.birthdate ?? null,
-    hiredate: employeeDetailsByNumber.get(employee.empno)?.hiredate ?? null,
-  }));
-
-  const permissions = await getEmployeePermissions(access);
+  const today = new Date().toISOString().slice(0, 10);
+  const employees: EmployeeRecord[] = (employeeRows ?? []).map((employee) => {
+    const currentJob = currentJobsByEmployee.get(employee.empno);
+    return {
+      ...employee,
+      jobcode: currentJob?.jobcode ?? null,
+      jobdesc: currentJob?.jobdesc ?? null,
+      deptcode: currentJob?.deptcode ?? null,
+      deptname: currentJob?.deptname ?? null,
+      employmentStatus:
+        employee.sepdate && employee.sepdate <= today
+          ? "separated"
+          : "current",
+    };
+  });
 
   return (
     <main className="min-h-screen bg-[#f3f6fc] text-[#172a24]">
@@ -80,7 +90,8 @@ export default async function EmployeesPage() {
       <EmployeeList
         canAdd={permissions.has("employee_add")}
         canEdit={permissions.has("employee_edit")}
-        employees={employees as EmployeeRecord[]}
+        canDelete={canDelete}
+        employees={employees}
       />
     </main>
   );
