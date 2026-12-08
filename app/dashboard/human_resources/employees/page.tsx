@@ -5,6 +5,7 @@ import {
 } from "@/app/dashboard/human_resources/employees/employee-list";
 import { DashboardSidebar } from "@/app/dashboard/dashboard-sidebar";
 import { getDashboardAccess, hasModuleAccess } from "@/lib/dashboard-access";
+import { getEmployeePermissions } from "@/lib/human-resources-permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -32,13 +33,17 @@ export default async function EmployeesPage() {
   );
   const employeeDetailsByNumber = new Map<
     string,
-    { gender: "M" | "F" | null; hiredate: string | null }
+    {
+      gender: "M" | "F" | null;
+      birthdate: string | null;
+      hiredate: string | null;
+    }
   >();
 
   if (employeeNumbers.length > 0) {
     const { data: employeeDetails, error: employeeDetailsError } = await admin
       .from("employee")
-      .select("empno, gender, hiredate")
+      .select("empno, gender, birthdate, hiredate")
       .in("empno", employeeNumbers);
 
     if (employeeDetailsError) {
@@ -50,6 +55,7 @@ export default async function EmployeesPage() {
     for (const employee of employeeDetails ?? []) {
       employeeDetailsByNumber.set(employee.empno, {
         gender: employee.gender,
+        birthdate: employee.birthdate,
         hiredate: employee.hiredate,
       });
     }
@@ -58,8 +64,12 @@ export default async function EmployeesPage() {
   const employees = (currentEmployees ?? []).map((employee) => ({
     ...employee,
     gender: employeeDetailsByNumber.get(employee.empno)?.gender ?? null,
+    birthdate:
+      employeeDetailsByNumber.get(employee.empno)?.birthdate ?? null,
     hiredate: employeeDetailsByNumber.get(employee.empno)?.hiredate ?? null,
   }));
+
+  const permissions = await getEmployeePermissions(access);
 
   return (
     <main className="min-h-screen bg-[#f3f6fc] text-[#172a24]">
@@ -67,7 +77,11 @@ export default async function EmployeesPage() {
         access={access}
         currentPath="/dashboard/human_resources"
       />
-      <EmployeeList employees={employees as EmployeeRecord[]} />
+      <EmployeeList
+        canAdd={permissions.has("employee_add")}
+        canEdit={permissions.has("employee_edit")}
+        employees={employees as EmployeeRecord[]}
+      />
     </main>
   );
 }
