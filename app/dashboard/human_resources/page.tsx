@@ -4,7 +4,7 @@ import {
   type DepartmentRecord,
 } from "@/app/dashboard/human_resources/department-list";
 import { DashboardSidebar } from "@/app/dashboard/dashboard-sidebar";
-import { getDepartmentPermissions } from "@/lib/human-resources-permissions";
+import { getHumanResourcesPermissions } from "@/lib/human-resources-permissions";
 import { getDashboardAccess, hasModuleAccess } from "@/lib/dashboard-access";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -14,7 +14,7 @@ export default async function HumanResourcesPage() {
   const access = await getDashboardAccess();
   if (!hasModuleAccess(access, "human_resources")) redirect("/dashboard");
 
-  const permissions = await getDepartmentPermissions(access);
+  const permissions = await getHumanResourcesPermissions(access);
   const canDelete = permissions.has("department_delete");
   let departmentQuery = createSupabaseAdminClient()
     .from("department")

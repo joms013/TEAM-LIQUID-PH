@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDashboardAccess, hasModuleAccess } from "@/lib/dashboard-access";
 import {
-  getDepartmentPermissions,
+  getHumanResourcesPermissions,
   type DepartmentPermissionCode,
 } from "@/lib/human-resources-permissions";
 
@@ -17,7 +17,7 @@ async function mayManageDepartment(
 ): Promise<boolean> {
   const access = await getDashboardAccess();
   if (!hasModuleAccess(access, "human_resources")) return false;
-  const permissions = await getDepartmentPermissions(access);
+  const permissions = await getHumanResourcesPermissions(access);
   return permissions.has(permission);
 }
 

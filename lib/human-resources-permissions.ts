@@ -3,43 +3,52 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { DashboardAccess } from "@/lib/dashboard-access";
 
-const departmentPermissionCodes = [
+export type DepartmentPermissionCode =
+  | "department_add"
+  | "department_edit"
+  | "department_delete";
+export type JobPermissionCode = "job_add" | "job_edit" | "job_delete";
+export type HumanResourcesPermissionCode =
+  | DepartmentPermissionCode
+  | JobPermissionCode;
+
+const humanResourcesPermissionCodes = [
+  "job_add",
+  "job_edit",
+  "job_delete",
   "department_add",
   "department_edit",
   "department_delete",
-] as const;
+] as const satisfies readonly HumanResourcesPermissionCode[];
 
-export type DepartmentPermissionCode =
-  (typeof departmentPermissionCodes)[number];
-
-function isDepartmentPermissionCode(
+function isHumanResourcesPermissionCode(
   code: string,
-): code is DepartmentPermissionCode {
-  return departmentPermissionCodes.some((permission) => permission === code);
+): code is HumanResourcesPermissionCode {
+  return humanResourcesPermissionCodes.some((permission) => permission === code);
 }
 
-export async function getDepartmentPermissions(
+export async function getHumanResourcesPermissions(
   access: DashboardAccess,
-): Promise<Set<DepartmentPermissionCode>> {
+): Promise<Set<HumanResourcesPermissionCode>> {
   if (access.role !== "user") {
-    return new Set(departmentPermissionCodes);
+    return new Set(humanResourcesPermissionCodes);
   }
 
   const admin = createSupabaseAdminClient();
   const { data: actions, error: actionsError } = await admin
     .from("permission_actions")
     .select("id, code")
-    .in("code", [...departmentPermissionCodes]);
+    .in("code", [...humanResourcesPermissionCodes]);
 
   if (actionsError) {
     throw new Error(
-      `Unable to load department permissions: ${actionsError.message}`,
+      `Unable to load Human Resources permissions: ${actionsError.message}`,
     );
   }
 
-  const codeById = new Map<number, DepartmentPermissionCode>();
+  const codeById = new Map<number, HumanResourcesPermissionCode>();
   for (const action of actions ?? []) {
-    if (isDepartmentPermissionCode(action.code)) {
+    if (isHumanResourcesPermissionCode(action.code)) {
       codeById.set(action.id, action.code);
     }
   }
@@ -53,7 +62,7 @@ export async function getDepartmentPermissions(
 
   if (rightsError) {
     throw new Error(
-      `Unable to load department permissions: ${rightsError.message}`,
+      `Unable to load Human Resources permissions: ${rightsError.message}`,
     );
   }
 
@@ -61,7 +70,7 @@ export async function getDepartmentPermissions(
     (assignedRights ?? [])
       .map((right) => codeById.get(right.permission_id))
       .filter(
-        (code): code is DepartmentPermissionCode => Boolean(code),
+        (code): code is HumanResourcesPermissionCode => Boolean(code),
       ),
   );
 }
