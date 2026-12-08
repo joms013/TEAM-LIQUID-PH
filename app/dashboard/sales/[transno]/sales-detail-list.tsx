@@ -20,6 +20,7 @@ import {
   recordSalePayment,
   type SalePaymentMutationResult,
 } from "@/app/actions/sales-payments";
+import { formatBalance } from "@/lib/sales-balances";
 
 export type SaleDetailRecord = {
   prodcode: string;
@@ -586,10 +587,7 @@ export function SalesDetailList({
 
 function formatPrice(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return "Price unavailable";
-  return value.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return formatBalance(value);
 }
 
 function formatQuantity(value: number): string {

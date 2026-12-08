@@ -7,6 +7,7 @@ import {
 } from "@/app/dashboard/sales/sales-list";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDashboardAccess, hasModuleAccess } from "@/lib/dashboard-access";
+import { parseSaleBalanceSummaries } from "@/lib/sales-balances";
 import { getSalesPermissions } from "@/lib/sales-permissions";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function SalesPage() {
   const permissions = await getSalesPermissions(access);
   const admin = createSupabaseAdminClient();
   const today = new Date().toISOString().slice(0, 10);
+  const canViewBalances = permissions.has("sale_detail_view");
   const [salesResult, customersResult, employeesResult] = await Promise.all([
     admin
       .from("sales")
@@ -68,6 +70,22 @@ export default async function SalesPage() {
 
   const customers = (customersResult.data ?? []) as CustomerRow[];
   const employees = (employeesResult.data ?? []) as EmployeeRow[];
+  const balanceByTransaction = new Map<string, number | null>();
+  const salesRows = salesResult.data ?? [];
+  if (canViewBalances && salesRows.length > 0) {
+    const { data: balances, error: balancesError } = await admin.rpc(
+      "sale_balance_summary",
+      { p_transnos: salesRows.map((sale) => sale.transno) },
+    );
+    if (balancesError) {
+      throw new Error(
+        `Unable to load transaction balances: ${balancesError.message}`,
+      );
+    }
+    for (const balance of parseSaleBalanceSummaries(balances)) {
+      balanceByTransaction.set(balance.transno, balance.balance);
+    }
+  }
   const customerNameByNumber = new Map(
     customers.map((customer) => [customer.custno, customer.custname]),
   );
@@ -75,11 +93,15 @@ export default async function SalesPage() {
     employees.map((employee) => [employee.empno, employee]),
   );
 
-  const sales: SaleRecord[] = (salesResult.data ?? []).map((sale) => {
+  const sales: SaleRecord[] = salesRows.map((sale) => {
     const employee = employeeByNumber.get(sale.empno);
     const salespersonName = [employee?.firstname, employee?.lastname]
       .filter(Boolean)
       .join(" ");
+    const balance = balanceByTransaction.get(sale.transno);
+    if (canViewBalances && balance === undefined) {
+      throw new Error(`Transaction balance is missing for ${sale.transno}.`);
+    }
 
     return {
       transno: sale.transno,
@@ -88,6 +110,7 @@ export default async function SalesPage() {
       customerName: customerNameByNumber.get(sale.custno) ?? null,
       empno: sale.empno,
       salespersonName: salespersonName || null,
+      balance: balance ?? null,
     };
   });
 
@@ -115,6 +138,7 @@ export default async function SalesPage() {
       <SalesList
         canAdd={permissions.has("sale_add")}
         canViewDetails={permissions.has("sale_detail_view")}
+        canViewBalances={canViewBalances}
         customers={customerOptions}
         sales={sales}
         salespeople={salespersonOptions}

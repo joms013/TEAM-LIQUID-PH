@@ -7,6 +7,7 @@ import {
   createSaleHeader,
   type SaleMutationResult,
 } from "@/app/actions/sales";
+import { formatBalance } from "@/lib/sales-balances";
 
 export type SaleRecord = {
   transno: string;
@@ -15,6 +16,7 @@ export type SaleRecord = {
   customerName: string | null;
   empno: string;
   salespersonName: string | null;
+  balance: number | null;
 };
 
 export type SalespersonOption = {
@@ -33,6 +35,7 @@ export function SalesList({
   salespeople,
   canAdd,
   canViewDetails,
+  canViewBalances,
   today,
 }: {
   sales: SaleRecord[];
@@ -40,6 +43,7 @@ export function SalesList({
   salespeople: SalespersonOption[];
   canAdd: boolean;
   canViewDetails: boolean;
+  canViewBalances: boolean;
   today: string;
 }) {
   const router = useRouter();
@@ -118,6 +122,8 @@ export function SalesList({
           </h1>
           <p className="mt-2 text-sm text-[#69766f]">
             Review transactions and create sale headers.
+            {canViewBalances &&
+              " Balances use active payments; incomplete totals show as unavailable."}
           </p>
         </div>
         <p className="text-sm font-semibold text-[#55657d]">
@@ -168,6 +174,7 @@ export function SalesList({
                 <th scope="col">Transaction</th>
                 <th scope="col">Customer</th>
                 <th scope="col">Salesperson</th>
+                {canViewBalances && <th scope="col">Balance</th>}
               </tr>
             </thead>
             <tbody>
@@ -206,6 +213,11 @@ export function SalesList({
                       {sale.empno}
                     </span>
                   </td>
+                  {canViewBalances && (
+                    <td className="font-semibold text-[#172a24]">
+                      {formatBalance(sale.balance)}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -252,6 +264,14 @@ export function SalesList({
                     <span className="text-xs text-[#69766f]">({sale.empno})</span>
                   </dd>
                 </div>
+                {canViewBalances && (
+                  <div>
+                    <dt className="text-xs text-[#69766f]">Balance</dt>
+                    <dd className="mt-1 font-semibold text-[#172a24]">
+                      {formatBalance(sale.balance)}
+                    </dd>
+                  </div>
+                )}
               </dl>
             </article>
           ))}
