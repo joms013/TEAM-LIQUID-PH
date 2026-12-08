@@ -7,6 +7,95 @@ export type AuthActionState =
   | { error?: string; message?: string; success?: boolean }
   | null;
 
+export async function registerAction(
+  _previousState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const name = String(formData.get("name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+  if (name.length < 2 || name.length > 100) {
+    return { error: "Enter a name between 2 and 100 characters." };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Enter a valid work email address." };
+  }
+  if (password.length < 8) {
+    return { error: "Choose a password with at least 8 characters." };
+  }
+  if (password !== confirmPassword) {
+    return { error: "The passwords do not match." };
+  }
+
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
+    return {
+      error: "Registration is not configured. Contact your administrator.",
+    };
+  }
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!siteUrl) {
+    return {
+      error: "Registration is not configured. Contact your administrator.",
+    };
+  }
+
+  let emailRedirectTo: string;
+  try {
+    const appUrl = new URL(siteUrl);
+    if (appUrl.protocol !== "https:" && appUrl.hostname !== "localhost") {
+      return {
+        error: "Registration is not configured. Contact your administrator.",
+      };
+    }
+
+    emailRedirectTo = new URL("/auth/callback", appUrl).toString();
+  } catch {
+    return {
+      error: "Registration is not configured. Contact your administrator.",
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { full_name: name },
+      emailRedirectTo,
+    },
+  });
+
+  if (error || !data.user) {
+    if (error) console.error("Registration failed:", error.message);
+    return {
+      error: "Unable to submit your registration. Check your details and try again.",
+    };
+  }
+
+  if (data.session) {
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) {
+      console.error("New registration session cleanup failed:", signOutError.message);
+      return {
+        error:
+          "Your account request was received, but we couldn't end the temporary session. Close this browser and contact an administrator.",
+      };
+    }
+  }
+
+  return {
+    message:
+      "Your account request was received. An administrator must approve it before you can sign in. If email confirmation is enabled, follow the link sent to your inbox.",
+    success: true,
+  };
+}
+
 export async function requestPasswordResetAction(
   _previousState: AuthActionState,
   formData: FormData,

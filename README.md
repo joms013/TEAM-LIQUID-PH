@@ -5,7 +5,9 @@
 1. Copy `.env.example` to `.env.local` and set the Supabase project URL, anon key, and canonical app URL (`NEXT_PUBLIC_SITE_URL`).
 2. Set `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` from the Supabase project's API settings. Keep this key server-only; never expose or commit it.
 3. Apply the migrations in order: `20261104000000_account_profiles.sql`, `20261104100000_user_management.sql`, `20261104110000_superadmin_approvals.sql`, and `20261104120000_user_rights.sql` (or use the Supabase CLI).
-4. Existing Auth users keep their current status. New invited accounts start as pending and cannot sign in until a superadmin approves them.
+4. Existing Auth users keep their current status. New registrations and invited accounts start as pending and cannot sign in until a superadmin approves them.
+
+Users can request an account at `/signup`. Supabase Auth creates the account, while the account-profile trigger assigns the default `user` role and `pending` status. Admin invitations remain available as an alternative onboarding path. Configure the Supabase Auth redirect allowlist to include the app's `/auth/callback` URL for email confirmation.
 
 To grant initial administrator access, run this once as a trusted database owner and replace the email:
 
