@@ -114,6 +114,7 @@ export default async function SalesPage() {
       <DashboardSidebar access={access} currentPath="/dashboard/sales" />
       <SalesList
         canAdd={permissions.has("sale_add")}
+        canViewDetails={permissions.has("sale_detail_view")}
         customers={customerOptions}
         sales={sales}
         salespeople={salespersonOptions}

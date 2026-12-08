@@ -32,12 +32,14 @@ export function SalesList({
   customers,
   salespeople,
   canAdd,
+  canViewDetails,
   today,
 }: {
   sales: SaleRecord[];
   customers: CustomerOption[];
   salespeople: SalespersonOption[];
   canAdd: boolean;
+  canViewDetails: boolean;
   today: string;
 }) {
   const router = useRouter();
@@ -172,9 +174,18 @@ export function SalesList({
               {visibleSales.map((sale) => (
                 <tr key={sale.transno}>
                   <td>
-                    <span className="block font-semibold text-[#172a24]">
-                      {sale.transno}
-                    </span>
+                    {canViewDetails ? (
+                      <a
+                        className="block font-semibold text-[#315b48] no-underline hover:underline"
+                        href={`/dashboard/sales/${encodeURIComponent(sale.transno)}`}
+                      >
+                        {sale.transno}
+                      </a>
+                    ) : (
+                      <span className="block font-semibold text-[#172a24]">
+                        {sale.transno}
+                      </span>
+                    )}
                     <span className="mt-1 block text-xs text-[#69766f]">
                       {formatSalesDate(sale.salesdate)}
                     </span>
@@ -204,7 +215,18 @@ export function SalesList({
             <article className="user-mobile-card" key={`mobile-${sale.transno}`}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-semibold text-[#172a24]">{sale.transno}</h2>
+                  <h2 className="font-semibold text-[#172a24]">
+                    {canViewDetails ? (
+                      <a
+                        className="text-[#315b48] no-underline hover:underline"
+                        href={`/dashboard/sales/${encodeURIComponent(sale.transno)}`}
+                      >
+                        {sale.transno}
+                      </a>
+                    ) : (
+                      sale.transno
+                    )}
+                  </h2>
                   <p className="mt-1 text-xs text-[#69766f]">
                     {formatSalesDate(sale.salesdate)}
                   </p>
