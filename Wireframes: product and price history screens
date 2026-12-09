@@ -1,0 +1,92 @@
+1. Sprint 2 Reporting & Administration Overview
+
+Sprint 2 introduces executive visibility and governance through the Home Dashboard, printable Reports, and User Management screens. Role-based visibility ensures standard users only access assigned modules and permitted actions, while Administrators and Superadmins oversee account approvals and permissions.
+
+2. Screen Inventory & Navigation Flow
+
+Screen ID
+
+Screen Name
+
+Trigger / Entry Point
+
+Primary User Actions
+
+HOME-01
+
+Home Overview Dashboard
+
+Default landing view after sign-in (Home)
+
+Inspect greeting hero, role/date tags, Quick Actions, KPI stat cards, Recent Sales, Top Customers
+
+REP-01
+
+Reports & Print / PDF Export
+
+Sidebar → Reports
+
+Switch between 5 report presets, filter From/To dates & Top N, trigger browser Print / Save PDF
+
+USR-01
+
+User Management Table
+
+Sidebar (Admin section) → Users
+
+Filter by status (All/Pending/Active/Blocked), Search, change Role/Status, Approve/Reject/Block
+
+USR-02
+
+Access & Action Rights Modal
+
+Click Rights button on a user row
+
+Toggle module access chips (Customers–Reports) and granular Add/Edit/Delete checkboxes
+
+3. Low-Fidelity Wireframe Layouts
+
+REP-01: Printable Reports View
+
++---------------------------------------------------------------------------------------+
+|  Reports                                                     [Print or save as PDF]   |
+|  Rankings and lists you can print or save as PDF.                                     |
+|                                                                                       |
+|  (• Top customers) (• Top products) (• Product master) (• Active emp) (• All emp)     |
+|                                                                                       |
+|  From [ 2010-06-01 ]   To [ 2011-04-30 ]   Top [ 10 ]                                 |
+|  +----------------------------------------------------------------------------------+ |
+|  | Rank | Customer                          | Total sales                           | |
+|  +----------------------------------------------------------------------------------+ |
+|  | 1    | FDA New York                      | $56,645.10                            | |
+|  | 2    | Office NY Tech Serv               | $50,494.40                            | |
+|  +----------------------------------------------------------------------------------+ |
++---------------------------------------------------------------------------------------+
+
+
+USR-02: Access and Action Rights Modal (520px)
+
++---------------------------------------------------+
+|  Access and action rights: Alex Rivera            |
+|  Choose module access and which actions this      |
+|  person can perform in Customers and Products.    |
+|                                                   |
+|  [✓ Customers] [✓ Products] [ Human resources ]   |
+|  [✓ Sales]     [✓ Reports]                        |
+|                                                   |
+|  Module     | Add     | Edit    | Delete          |
+|  -----------+---------+---------+---------        |
+|  Customers  | [✓] Add | [✓] Edit| [✓] Delete      |
+|  Products   | [✓] Add | [✓] Edit| [✓] Delete      |
+|                                                   |
+|  [ Save rights ]   [ Cancel ]                     |
++---------------------------------------------------+
+
+
+4. Print & Role-Governance Rules
+
+Print Stylesheet (@media print): Automatically hides .side, .mbar, .scrim, .tools, .sub, .noprint, and .pagehead so printed/PDF reports render only clean tabular data on a white background.
+
+Role Hierarchy Safeguards: Standard admin accounts cannot view or modify superadmin accounts, and no user can modify their own role or lock themselves out (lock = me || (!sup && u.role != 'user')).
+
+Dynamic Action Toggling: Unchecking Customers or Products in the module chips immediately disables the corresponding Add, Edit, and Delete checkboxes in the rights matrix.
