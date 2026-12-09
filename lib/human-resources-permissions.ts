@@ -8,47 +8,74 @@ export type DepartmentPermissionCode =
   | "department_edit"
   | "department_delete";
 export type JobPermissionCode = "job_add" | "job_edit" | "job_delete";
+export type EmployeePermissionCode =
+  | "employee_add"
+  | "employee_edit"
+  | "employee_delete";
+export type JobHistoryPermissionCode =
+  | "job_history_view"
+  | "job_history_add"
+  | "job_history_edit"
+  | "job_history_delete";
 export type HumanResourcesPermissionCode =
   | DepartmentPermissionCode
-  | JobPermissionCode;
+  | JobPermissionCode
+  | EmployeePermissionCode
+  | JobHistoryPermissionCode;
 
-const humanResourcesPermissionCodes = [
-  "job_add",
-  "job_edit",
-  "job_delete",
+const departmentPermissionCodes = [
   "department_add",
   "department_edit",
   "department_delete",
+] as const;
+const jobPermissionCodes = ["job_add", "job_edit", "job_delete"] as const;
+const employeePermissionCodes = [
+  "employee_add",
+  "employee_edit",
+  "employee_delete",
+] as const;
+const jobHistoryPermissionCodes = [
+  "job_history_view",
+  "job_history_add",
+  "job_history_edit",
+  "job_history_delete",
+] as const;
+const humanResourcesPermissionCodes = [
+  ...departmentPermissionCodes,
+  ...jobPermissionCodes,
 ] as const satisfies readonly HumanResourcesPermissionCode[];
 
-function isHumanResourcesPermissionCode(
+function isPermissionCode<T extends string>(
   code: string,
-): code is HumanResourcesPermissionCode {
-  return humanResourcesPermissionCodes.some((permission) => permission === code);
+  permissions: readonly T[],
+): code is T {
+  return permissions.some((permission) => permission === code);
 }
 
-export async function getHumanResourcesPermissions(
+async function getPermissions<T extends HumanResourcesPermissionCode>(
   access: DashboardAccess,
-): Promise<Set<HumanResourcesPermissionCode>> {
+  permissionCodes: readonly T[],
+  resource: "Human Resources" | "department" | "employee" | "job" | "job history",
+): Promise<Set<T>> {
   if (access.role !== "user") {
-    return new Set(humanResourcesPermissionCodes);
+    return new Set(permissionCodes);
   }
 
   const admin = createSupabaseAdminClient();
   const { data: actions, error: actionsError } = await admin
     .from("permission_actions")
     .select("id, code")
-    .in("code", [...humanResourcesPermissionCodes]);
+    .in("code", [...permissionCodes]);
 
   if (actionsError) {
     throw new Error(
-      `Unable to load Human Resources permissions: ${actionsError.message}`,
+      `Unable to load ${resource} permissions: ${actionsError.message}`,
     );
   }
 
-  const codeById = new Map<number, HumanResourcesPermissionCode>();
+  const codeById = new Map<number, T>();
   for (const action of actions ?? []) {
-    if (isHumanResourcesPermissionCode(action.code)) {
+    if (isPermissionCode(action.code, permissionCodes)) {
       codeById.set(action.id, action.code);
     }
   }
@@ -62,15 +89,47 @@ export async function getHumanResourcesPermissions(
 
   if (rightsError) {
     throw new Error(
-      `Unable to load Human Resources permissions: ${rightsError.message}`,
+      `Unable to load ${resource} permissions: ${rightsError.message}`,
     );
   }
 
   return new Set(
     (assignedRights ?? [])
       .map((right) => codeById.get(right.permission_id))
-      .filter(
-        (code): code is HumanResourcesPermissionCode => Boolean(code),
-      ),
+      .filter((code): code is T => Boolean(code)),
   );
+}
+
+export async function getHumanResourcesPermissions(
+  access: DashboardAccess,
+): Promise<Set<HumanResourcesPermissionCode>> {
+  return getPermissions(
+    access,
+    humanResourcesPermissionCodes,
+    "Human Resources",
+  );
+}
+
+export async function getDepartmentPermissions(
+  access: DashboardAccess,
+): Promise<Set<DepartmentPermissionCode>> {
+  return getPermissions(access, departmentPermissionCodes, "department");
+}
+
+export async function getEmployeePermissions(
+  access: DashboardAccess,
+): Promise<Set<EmployeePermissionCode>> {
+  return getPermissions(access, employeePermissionCodes, "employee");
+}
+
+export async function getJobPermissions(
+  access: DashboardAccess,
+): Promise<Set<JobPermissionCode>> {
+  return getPermissions(access, jobPermissionCodes, "job");
+}
+
+export async function getJobHistoryPermissions(
+  access: DashboardAccess,
+): Promise<Set<JobHistoryPermissionCode>> {
+  return getPermissions(access, jobHistoryPermissionCodes, "job history");
 }

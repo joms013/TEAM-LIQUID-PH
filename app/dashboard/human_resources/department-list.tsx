@@ -141,6 +141,12 @@ export function DepartmentList({
         <a className="user-action-button" href="/dashboard/human_resources/jobs">
           Jobs
         </a>
+        <a
+          className="user-action-button"
+          href="/dashboard/human_resources/employees"
+        >
+          Employees
+        </a>
       </div>
 
       <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
