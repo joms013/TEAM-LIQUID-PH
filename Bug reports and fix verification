@@ -1,0 +1,37 @@
+Objective
+The purpose of this testing is to identify errors and problems in the Hope Page ERP system, report the issues found, and verify that the corrections were working properly after the fixes were applied.
+
+Bug Reports
+The following table presents sample bugs identified during testing and their corresponding fixes.
+
+BUG-001	Menu items were not properly displayed based on user permissions.	Medium	Fixed
+BUG-002	Add button was visible to users without Add permission.	High	            Fixed
+BUG-003	Edit button was accessible without the required permission.	High	        Fixed
+BUG-004	Delete action was not properly restricted for unauthorized users.	High	  Fixed
+BUG-005	Pending accounts could attempt to access the system.	High	              Fixed
+BUG-006	Error messages were not clearly displayed when access was denied.	Low	    Fixed
+BUG-007	User access did not immediately reflect updated permissions.	Medium	    Fixed
+
+3. Bug Fix Verification
+After the reported issues were corrected, each affected feature was tested again to confirm that the fixes worked properly.
+
+FV-001	BUG-001	Log in using different user roles	Menus follow assigned permissions	Menus displayed correctly	                PASS
+FV-002	BUG-002	Log in as a user without Add permission	Add button is hidden or blocked	Add action was restricted	            PASS
+FV-003	BUG-003	Attempt to edit without Edit permission	Edit action is denied	Edit action was denied	                        PASS
+FV-004	BUG-004	Attempt to delete without Delete permission	Delete action is denied	Delete action was denied	                PASS
+FV-005	BUG-005	Log in using a pending account	Account access is denied	Access was denied	                                  PASS
+FV-006	BUG-006	Perform a restricted action	Proper error message appears	Error message displayed	                            PASS
+FV-007	BUG-007	Update user permissions and check access again	Updated permissions are applied	Updated access was reflected	PASS
+
+4. Retesting Results
+The system was retested after applying the fixes to make sure the corrections did not affect other features.
+
+Login and Registration	      PASS
+User Role Permissions	        PASS
+Menu Visibility	              PASS
+Add, Edit, and Delete Buttons	PASS
+Access Denied Messages	      PASS
+Account Approval	            PASS
+Updated Permissions	          PASS
+
+After the fixes, the menus, buttons, login process, and user permissions worked according to their assigned settings. The retesting also confirmed that restricted actions were properly blocked and that the system displayed the correct messages when access was denied.
