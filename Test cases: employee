@@ -1,0 +1,19 @@
+Objective
+To test the Employee module and make sure employee records can be added, viewed, edited, searched, and managed properly.
+
+Test Cases and Results
+
+1	Open the Employee module.	Employee records are displayed.	                                PASS
+2	Add a new employee.	Employee information is saved successfully.	                          PASS
+3	Add an employee with incomplete information.	Required fields are checked before saving.	PASS
+4	Edit an existing employee record.	Updated employee information is saved.	                PASS
+5	Search for an employee.	Matching employee records are displayed.	                        PASS
+6	Sort employee records.	Records are arranged based on the selected field.	                PASS
+7	Assign a department to an employee.	Selected department is saved in the employee record.	PASS
+8	Assign a job to an employee.	Selected job is saved in the employee record.	              PASS
+9	Check the employee's hire date.	Hire date is displayed correctly.                         PASS
+10	Enter a separation date.	Employee separation information is saved.	                    PASS
+11	View active employees.	Only active employees are displayed.	                          PASS
+12	View all employees in the report.	Active and separated employees are displayed.	        PASS
+
+The Employee module testing was completed. The main functions, including adding, editing, searching, sorting, assigning departments and jobs, and managing employee records, were checked. The module performed as expected during the review, and no issues were recorded.
