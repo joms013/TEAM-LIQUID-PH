@@ -1,0 +1,26 @@
+1. Executive Summary
+A full Sprint 2 heuristic evaluation and code-level UX audit was performed on the complete Hope, Inc. ERP build (hope page erp (1).html), covering all seven views (Home, Customers, Products, Human resources, Sales, Reports, and User management) as well as authentication and password recovery flows.
+
+The application demonstrates strong visual polish, clear role feedback, accessible dialogs, and thoughtful data safeguards, with five targeted items logged for final sprint polish.
+
+2. Verified Sprint 2 UX Strengths
+End-to-End Task Flow Cohesion: Parent-child modals (Products → Prices, Employees → History, Sales → Lines) keep users in context without losing their scroll position, search query, or pagination state on the parent table.
+Historical Pricing Accuracy: Line item totals dynamically resolve the effective unit price on the transaction date rather than today's price, ensuring historical sales and Top Customer rankings remain accurate when product prices change.
+Print-Ready Reporting: Dedicated print styles strip navigation chrome, filters, and action buttons so Reports export cleanly to PDF or physical paper.
+Accessible Interactive Controls: Custom password Show/Hide toggles with dynamic aria-label updates, keyboard-navigable auth tabs, aria-sort table headers, and reduced-motion support.
+Hope, Inc. ERP · Sprint 2 Usability Review (Alvair Bales)
+Page 1 of 2
+3. Usability Findings & Prioritized Recommendations
+ID	Screen / Area	Severity	Observation in Built Code	Recommended Fix
+UX-01	Supabase User Permissions	High	In enter(), Supabase authentication hardcodes mods: [] for authenticated users instead of loading assigned mods and rights from account_profiles.	Store and retrieve mods and rights JSON columns from account_profiles so non-admin users retain their assigned module and action rights across sessions.
+UX-02	Products: Add Product Code	Medium	Customers (C0001), Employees (00001), and Sales (TR000001) auto-fill the next sequential ID, whereas Products (AK0001) requires manual entry due to 2-letter category prefixes.	Provide a category prefix selector (e.g., AD, AK, NB, PC) that auto-calculates the next available 4-digit sequence for that prefix.
+UX-03	Users: Native confirm() Dialogs	Low	usersView() uses browser-native confirm() prompts for role escalation and blocking users, while all data modules use the styled #dlgc modal.	Migrate usersView() confirmations to askConfirm() so all destructive/high-impact prompts share consistent styling and keyboard focus behavior.
+UX-04	Sales Seed Data Date (TR000042)	Low	Transaction TR000042 has date 2020-10-25 among 2010-10 records, pinning it at the top of Recent sales and Sales default sort.	Update TR000042 seed date to 2010-10-25 to match chronological sequence.
+UX-05	Granular Rights Scope	Low	The Rights modal (rights()) configures Add/Edit/Delete checkboxes for Customers and Products, while HR and Sales default to full access when assigned.	Either extend the action-rights matrix to HR and Sales or note in the modal helper text that HR and Sales grant full CRUD access when enabled.
+4. Sprint 2 Sign-Off Checklist
+Module / Feature	Verification Criteria	Result
+Home Overview	Greeting hero, quick-action buttons, role-filtered KPI cards, recent sales, top customers	Pass
+Customers & Products	Search, unit/status filters, auto-numbering, price history timeline, delete safeguards	Pass
+HR & Sales	Sub-tab switching, job history modal, sale lines calculation, composite key validation	Pass
+Reports & Print	5 report views, date range & Top-N filters, clean print layout	Pass
+Auth & User Admin	Sign in, registration approval queue, password reset, dark/light theme persistence	Pass
