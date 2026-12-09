@@ -1,218 +1,82 @@
+- Verify date filtering, ranking metrics, Top N, and input validation.
+-- Run after all migrations as the database owner or service_role.
+-- All fixtures roll back when the script completes.
 BEGIN;
 
--- A clean rebuild already has these functions from s4_003_report_queries.sql with a different
--- result shape; CREATE OR REPLACE cannot change a result shape, so drop them first.
-DROP FUNCTION IF EXISTS public.report_top_customers(date, date, integer);
-DROP FUNCTION IF EXISTS public.report_top_products(date, date, integer);
-DROP FUNCTION IF EXISTS public.report_top_sales(date, date, integer);
+SET LOCAL app.username = 'ranked_reports_test';
 
-CREATE OR REPLACE FUNCTION public.report_top_customers(
-    p_start_date date,
-    p_end_date date,
-    p_top_n integer
-)
-RETURNS TABLE (
-    custno varchar,
-    customer_name text,
-    transaction_count bigint,
-    sales_total numeric
-)
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $$
+INSERT INTO employee (empno, firstname, lastname)
+VALUES ('ZZ904', 'Report', 'Tester');
+INSERT INTO customer (custno, custname, address, payterm)
+VALUES
+    ('ZZ904', 'Top customer A', 'Test fixture', 'COD'),
+    ('ZZ905', 'Top customer B', 'Test fixture', 'COD');
+INSERT INTO product (prodcode, description, unit)
+VALUES
+    ('ZZ9004', 'Top product A', 'ea'),
+    ('ZZ9005', 'Top product B', 'ea');
+INSERT INTO sales (transno, salesdate, custno, empno)
+VALUES
+    ('TR999997', DATE '2999-01-01', 'ZZ904', 'ZZ904'),
+    ('TR999996', DATE '2999-12-31', 'ZZ904', 'ZZ904'),
+    ('TR999995', DATE '2999-06-05', 'ZZ905', 'ZZ904'),
+    ('TR999994', DATE '2998-12-31', 'ZZ905', 'ZZ904');
+INSERT INTO salesdetail (transno, prodcode, quantity, unitprice)
+VALUES
+    ('TR999997', 'ZZ9004', 2, 10),
+    ('TR999997', 'ZZ9005', 1, 5),
+    ('TR999996', 'ZZ9004', 3, 10),
+    ('TR999995', 'ZZ9005', 5, 5),
+    ('TR999994', 'ZZ9004', 100, 10);
+
+DO $$
+DECLARE
+    v_customer record;
+    v_product record;
+    v_sale record;
+    v_rejected boolean := false;
 BEGIN
-    IF p_start_date IS NULL OR p_end_date IS NULL OR p_start_date > p_end_date THEN
-        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Enter a valid date range.';
-    END IF;
-    IF p_top_n IS NULL OR p_top_n < 1 OR p_top_n > 100 THEN
-        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Top N must be between 1 and 100.';
+    SELECT *
+    INTO v_customer
+    FROM public.report_top_customers(DATE '2999-01-01', DATE '2999-12-31', 1);
+
+    IF v_customer.custno <> 'ZZ904'
+       OR v_customer.transaction_count <> 2
+       OR v_customer.sales_total <> 55 THEN
+        RAISE EXCEPTION 'Top customer ranking or date filtering returned an unexpected result.';
     END IF;
 
-    RETURN QUERY
-    WITH eligible_sales AS (
-        SELECT sale.transno, sale.custno
-        FROM public.sales AS sale
-        WHERE NOT sale.is_deleted
-          AND sale.salesdate BETWEEN p_start_date AND p_end_date
-          AND EXISTS (
-              SELECT 1
-              FROM public.salesdetail AS detail
-              WHERE detail.transno = sale.transno
-                AND NOT detail.is_deleted
-          )
-          AND NOT EXISTS (
-              SELECT 1
-              FROM public.salesdetail AS detail
-              WHERE detail.transno = sale.transno
-                AND NOT detail.is_deleted
-                AND (
-                    detail.unitprice IS NULL
-                    OR detail.quantity IS NULL
-                )
-          )
-    )
-    SELECT
-        customer.custno,
-        COALESCE(customer.custname, customer.custno)::text,
-        COUNT(DISTINCT eligible.transno),
-        SUM(detail.quantity * detail.unitprice)
-    FROM eligible_sales AS eligible
-    JOIN public.customer AS customer
-      ON customer.custno = eligible.custno
-     AND NOT customer.is_deleted
-    JOIN public.salesdetail AS detail
-      ON detail.transno = eligible.transno
-     AND NOT detail.is_deleted
-    GROUP BY customer.custno, customer.custname
-    ORDER BY SUM(detail.quantity * detail.unitprice) DESC,
-             customer.custname,
-             customer.custno
-    LIMIT p_top_n;
+    SELECT *
+    INTO v_product
+    FROM public.report_top_products(DATE '2999-01-01', DATE '2999-12-31', 1);
+
+    IF v_product.prodcode <> 'ZZ9005'
+       OR v_product.transaction_count <> 2
+       OR v_product.quantity_sold <> 6 THEN
+        RAISE EXCEPTION 'Top product quantity ranking returned an unexpected result.';
+    END IF;
+
+    SELECT *
+    INTO v_sale
+    FROM public.report_top_sales(DATE '2999-01-01', DATE '2999-12-31', 1);
+
+    IF v_sale.transno <> 'TR999996'
+       OR v_sale.sales_total <> 30 THEN
+        RAISE EXCEPTION 'Top sale value ranking returned an unexpected result.';
+    END IF;
+
+    BEGIN
+        PERFORM *
+        FROM public.report_top_sales(DATE '2999-01-01', DATE '2999-12-31', 101);
+    EXCEPTION
+        WHEN SQLSTATE '22023' THEN
+            v_rejected := true;
+    END;
+
+    IF NOT v_rejected THEN
+        RAISE EXCEPTION 'Top N above 100 was accepted.';
+    END IF;
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.report_top_products(
-    p_start_date date,
-    p_end_date date,
-    p_top_n integer
-)
-RETURNS TABLE (
-    prodcode varchar,
-    description text,
-    unit varchar,
-    transaction_count bigint,
-    quantity_sold numeric
-)
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $$
-BEGIN
-    IF p_start_date IS NULL OR p_end_date IS NULL OR p_start_date > p_end_date THEN
-        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Enter a valid date range.';
-    END IF;
-    IF p_top_n IS NULL OR p_top_n < 1 OR p_top_n > 100 THEN
-        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Top N must be between 1 and 100.';
-    END IF;
-
-    RETURN QUERY
-    SELECT
-        product.prodcode,
-        COALESCE(product.description, product.prodcode)::text,
-        product.unit,
-        COUNT(DISTINCT sale.transno),
-        SUM(detail.quantity)
-    FROM public.sales AS sale
-    JOIN public.salesdetail AS detail
-      ON detail.transno = sale.transno
-     AND NOT detail.is_deleted
-     AND detail.quantity IS NOT NULL
-    JOIN public.product AS product
-      ON product.prodcode = detail.prodcode
-     AND NOT product.is_deleted
-    WHERE NOT sale.is_deleted
-      AND sale.salesdate BETWEEN p_start_date AND p_end_date
-    GROUP BY product.prodcode, product.description, product.unit
-    ORDER BY SUM(detail.quantity) DESC, product.prodcode
-    LIMIT p_top_n;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.report_top_sales(
-    p_start_date date,
-    p_end_date date,
-    p_top_n integer
-)
-RETURNS TABLE (
-    transno varchar,
-    salesdate date,
-    custno varchar,
-    customer_name text,
-    empno varchar,
-    salesperson_name text,
-    sales_total numeric
-)
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $$
-BEGIN
-    IF p_start_date IS NULL OR p_end_date IS NULL OR p_start_date > p_end_date THEN
-        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Enter a valid date range.';
-    END IF;
-    IF p_top_n IS NULL OR p_top_n < 1 OR p_top_n > 100 THEN
-        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Top N must be between 1 and 100.';
-    END IF;
-
-    RETURN QUERY
-    WITH eligible_sales AS (
-        SELECT sale.transno
-        FROM public.sales AS sale
-        WHERE NOT sale.is_deleted
-          AND sale.salesdate BETWEEN p_start_date AND p_end_date
-          AND EXISTS (
-              SELECT 1
-              FROM public.salesdetail AS detail
-              WHERE detail.transno = sale.transno
-                AND NOT detail.is_deleted
-          )
-          AND NOT EXISTS (
-              SELECT 1
-              FROM public.salesdetail AS detail
-              WHERE detail.transno = sale.transno
-                AND NOT detail.is_deleted
-                AND (
-                    detail.unitprice IS NULL
-                    OR detail.quantity IS NULL
-                )
-          )
-    )
-    SELECT
-        sale.transno,
-        sale.salesdate,
-        sale.custno,
-        COALESCE(customer.custname::text, sale.custno::text, 'Not assigned'),
-        sale.empno,
-        COALESCE(
-            NULLIF(BTRIM(CONCAT_WS(' ', employee.firstname, employee.lastname)), ''),
-            sale.empno::text,
-            'Not assigned'
-        ),
-        SUM(detail.quantity * detail.unitprice)
-    FROM eligible_sales AS eligible
-    JOIN public.sales AS sale
-      ON sale.transno = eligible.transno
-    JOIN public.salesdetail AS detail
-      ON detail.transno = sale.transno
-     AND NOT detail.is_deleted
-    LEFT JOIN public.customer AS customer
-      ON customer.custno = sale.custno
-    LEFT JOIN public.employee AS employee
-      ON employee.empno = sale.empno
-    GROUP BY
-        sale.transno,
-        sale.salesdate,
-        sale.custno,
-        customer.custname,
-        sale.empno,
-        employee.firstname,
-        employee.lastname
-    ORDER BY SUM(detail.quantity * detail.unitprice) DESC,
-             sale.salesdate DESC,
-             sale.transno
-    LIMIT p_top_n;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.report_top_customers(date, date, integer) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.report_top_products(date, date, integer) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.report_top_sales(date, date, integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.report_top_customers(date, date, integer) TO service_role;
-GRANT EXECUTE ON FUNCTION public.report_top_products(date, date, integer) TO service_role;
-GRANT EXECUTE ON FUNCTION public.report_top_sales(date, date, integer) TO service_role;
-
-COMMIT;
+ROLLBACK;
