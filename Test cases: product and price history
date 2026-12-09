@@ -1,0 +1,34 @@
+Objective
+The purpose of this testing is to check if the Product and Price History modules work properly. It includes adding and editing product records, checking product details, managing price history, and verifying that prices are displayed correctly based on their effective dates.
+
+Test Cases and Results
+Product Module
+
+TC-PROD-001	Open Product Module	Product list displays correctly.	                                        PASS
+TC-PROD-002	Add a new product	Product record is saved and displayed.	                                    PASS
+TC-PROD-003	Add a product using an invalid code format	System displays an error.                       	PASS
+TC-PROD-004	Add a product with missing required information	System prevents saving the incomplete record.	PASS
+TC-PROD-005	Add a product with an existing product code	System prevents duplicate active product records.	PASS
+TC-PROD-006	Select a product unit	Available units are displayed, such as pc, ea, mtr, pkg, and ltr.	      PASS
+TC-PROD-007	Edit product description or unit	Updated information is saved correctly.	                    PASS
+TC-PROD-008	Search for a product	Matching product records appear.	                                      PASS
+TC-PROD-009	View product price	Current price or "No price yet" is displayed correctly.	                  PASS
+TC-PROD-010	Open product price history	Price history records for the selected product are displayed.	    PASS
+
+Price History Module
+
+TC-PRICE-001	Open Price History	Price records for the selected product are displayed.                                   	PASS
+TC-PRICE-002	Add a new price record	New price record is saved successfully.	                                              PASS
+TC-PRICE-003	Enter a zero or negative unit price	System rejects the invalid price.	                                        PASS
+TC-PRICE-004	Enter a missing unit price	System prevents saving the incomplete record.	                                    PASS
+TC-PRICE-005	Add another price using the same product and effective date	System prevents duplicate price history records.	PASS
+TC-PRICE-006	Set an effective date	Price record is saved with the selected effective date.	                                PASS
+TC-PRICE-007	Edit an existing effective date	Updated date is saved correctly.	                                            PASS
+TC-PRICE-008	View price history order	Records are arranged by effective date, newest first.	                              PASS
+TC-PRICE-009	Check the current price	The latest effective price is displayed as the current price.	                        PASS
+TC-PRICE-010	Add a future-dated price	Price is displayed with Scheduled status.	                                          PASS
+TC-PRICE-011	Check an older price record	Previous price is displayed with Past status.                                     PASS
+TC-PRICE-012	Check price changes	System displays the percentage increase or decrease when a previous price exists.	        PASS
+TC-PRICE-013	User without Add or Edit permission tries to change product or price records	System blocks unauthorized actions.	PASS
+
+The Product and Price History modules were checked to make sure product information and price records are properly managed. The tests covered adding and editing products, checking product codes and units, recording prices, and viewing price changes based on effective dates.
