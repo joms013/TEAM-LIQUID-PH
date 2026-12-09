@@ -1,0 +1,11 @@
+Task Scope and Purpose
+This wireframe specification covers the sales transaction list, sales entry/edit flow, and child line-items view in Hope, Inc. ERP. It defines how users create and review sales transactions, inspect line items per transaction, and read unit prices and calculated totals.
+
+Sales & Line-Item Structure
+View / Level	Fields & Columns	Key User Actions
+Sales Transactions	Trans no (TR + 6 digits), Sales date, Customer, Salesperson, calculated Total	Search transactions, sort columns, paginate, add or edit a transaction, open Lines, or mark inactive
+Sale Line Items	Product, Quantity, effective Unit price, calculated Amount	Add, edit, or mark line items inactive for a selected transaction while preventing duplicate product rows
+Wireframe Flow & Clarity
+Transaction-to-Lines Hierarchy: Present the parent transaction identifier clearly at the top of the line-items view so staff stay anchored to the active sale.
+Pricing & Amount Visibility: Keep unit prices, quantities, and line/transaction totals aligned numerically so order amounts are easy to verify.
+Guided Entry & Validation: Auto-suggest the next transaction number on new sales, enforce clear field validation, and confirm before marking rows inactive.
