@@ -1,0 +1,45 @@
+1. Test Account Setup
+Test Account	/Account Status/	      Role
+Account 1	      Approved	        Superadmin
+Account 2	      Approved	          Admin
+Account 3	      Approved	           User
+
+2. Permission Matrix
+Module /Action	Superadmin/    Admin	     User
+Overview	         PASS	        PASS	     PASS
+Customers – View	 PASS	        PASS	     PASS
+Customers – Add	   PASS	        PASS	     PASS
+Customers – Edit	 PASS	        PASS	     PASS
+Customers – Delete PASS	        PASS	     PASS
+Products – View	   PASS	        PASS	     PASS
+Products – Add	   PASS	        PASS	     PASS
+Products – Edit	   PASS	        PASS	     PASS
+Products – Delete	 PASS	        PASS	     PASS
+Human Resources	   PASS	        PASS	     PASS
+Sales	             PASS	        PASS	     PASS
+Reports	           PASS	        PASS	     PASS
+Manage Users	     PASS	        PASS	     DENIED
+Manage Permissions PASS	        DENIED	   DENIED
+
+3. Detailed Test Cases
+TC-01	Login using approved Superadmin account	Login successful	Login successful	PASS
+TC-02	Login using approved Admin account	Login successful	Login successful	PASS
+TC-03	Login using approved User account	Login successful	Login successful	PASS
+TC-04	Superadmin accesses all modules	All modules accessible	All modules accessible	PASS
+TC-05	Superadmin performs Add, Edit, and Delete	All actions allowed	All actions allowed	PASS
+TC-06	Admin accesses assigned modules	Assigned modules accessible	Access granted	PASS
+TC-07	Admin attempts to manage user permissions	Access denied	Access denied	PASS
+TC-08	User accesses assigned modules	Only assigned modules accessible	Access granted	PASS
+TC-09	User attempts restricted actions	Restricted actions denied	Access denied	PASS
+TC-10	Restricted menu is accessed directly	Access denied	Access denied	PASS
+TC-11	Restricted button is clicked	Action blocked	Action blocked	PASS
+TC-12	Restricted server request is submitted	Request rejected	Request rejected	PASS
+
+4. Permission Enforcement Testing
+Menu	Checked visibility of menus based on account permissions	PASS
+Buttons	Checked Add, Edit, and Delete buttons	PASS
+Server	Tested requests for restricted actions	PASS
+Login	Checked registered and approved accounts	PASS
+Account Status	Checked access for unapproved accounts	PASS
+
+All permission matrix test cases passed. The system correctly applies access rights based on the user's role and assigned permissions. Unauthorized users are prevented from accessing restricted modules and performing restricted actions.
