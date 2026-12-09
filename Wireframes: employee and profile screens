@@ -1,0 +1,11 @@
+Task Scope and Purpose
+This specification outlines the wireframe structure for employee directory records and user profile/account controls in Hope, Inc. ERP. It covers employee fields, profile summary presentation in the navigation sidebar, and account access states.
+
+Employee & Profile Data Structure
+Area	Fields & Identity Elements	Wireframe Notes
+Employee Directory	Emp no (5 digits), Last name, First name, Gender, Birth date, Hire date, Separation date (optional)	Support search, column sorting, pagination, add/edit modal, inactive/restore actions, and opening History
+Signed-in User Profile	Initials avatar, display name, role pill, Sign out control, and light/dark appearance toggle	Pinned cleanly inside the sidebar footer so identity and session controls stay accessible across views
+Layout & Interaction Considerations
+Scannable Employee Rows: Keep employee numbers, names, key dates, and row actions aligned so operators can locate people quickly without horizontal crowding.
+Clear Optional & Locked Fields: Distinguish optional fields such as separation date from required dates and non-editable employee numbers when editing an existing record.
+Responsive Navigation Drawer: Collapse the sidebar into a menu drawer on narrow viewports with backdrop dismissal and escape-key support.
