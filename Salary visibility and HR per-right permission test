@@ -1,0 +1,19 @@
+Objective
+To check whether salary information is properly displayed and whether HR users have controlled access to employee and job history records.
+
+Test Cases and Results
+
+1	View salary in Job History	Salary information is displayed.	                           PASS
+2	Open Job History as an HR-authorized user	User can access Job History.	                 PASS
+3	Check salary visibility for a normal user	Salary visibility follows assigned HR access.	 NOT VERIFIED
+4	Check if salary is hidden from unauthorized users	Unauthorized users cannot view salary. NOT SUPPORTED
+5	Add a job history record	Authorized user can add a record.	                             PASS
+6	Edit a job history record	Authorized user can update a record.	                         PASS
+7	Delete a job history record	Authorized user can mark a record inactive.	                 PASS
+8	Access HR without module permission	User cannot open the HR module.	                     PASS
+9	Disable Add permission for HR	User cannot add HR records.	                               NOT SUPPORTED
+10	Disable Edit permission for HR	User cannot edit HR records.	                         NOT SUPPORTED
+11	Disable Delete permission for HR	User cannot delete HR records.                       NOT SUPPORTED
+12	Check admin access	Administrator can manage HR records.	                             PASS
+
+The HR module supports general module access and basic record management. However, salary visibility restrictions and individual HR permissions are not fully supported by the current system. These features need improvement to provide better control over employee information.
