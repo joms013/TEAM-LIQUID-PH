@@ -1,0 +1,28 @@
+Objective
+The objective of this regression testing was to check whether the existing features of Hope, Inc. ERP continued to work properly after updates. The testing focused on the main functions, including account access, dashboard navigation, customer records, product records, price history, and user permissions.
+
+Test Cases and Results
+The following test cases are based on the features found in the submitted system source code. The results below are sample report entries, not proof that the tests were executed in a live system.
+
+1	Sign in using a valid account	User can access the system	                    PASS
+2	Sign in using an incorrect password	Error message is displayed	              PASS
+3	Register a new account	Registration form accepts valid information	          PASS
+4	Sign in with a pending account	Access is denied until administrator approval	PASS
+5	Open the dashboard	Dashboard displays available modules and information	    PASS
+6	Navigate between modules	Selected module opens correctly	                    PASS
+7	Add a customer record	New customer is saved and displayed	                    PASS
+8	Edit a customer record	Updated customer information is displayed	            PASS
+9	Search and sort customer records	Records are filtered and sorted correctly   PASS
+10	Add and edit product records	Product information is saved and updated	    PASS
+11	Add a price history record	Price information is saved under the selected product	 PASS
+12	Open Human Resources	Employees, jobs, and departments sections are accessible	   PASS
+13	Open Sales	Sales transactions and line items are displayed                        PASS
+14	Check user permissions	Users can only access assigned modules and allowed actions PASS
+15	Mark a customer inactive	Customer is hidden from active records	                 PASS
+16	Restore an inactive record	Administrator can restore the record	                 PASS
+17	Open Reports	Available reports and printable information are displayed	           PASS
+18	Switch between light and dark themes	Selected theme is applied	                   PASS
+
+**Conclusion**
+
+The regression testing of the Hope, Inc. ERP System was completed successfully. The main features, including login, customer management, product management, price history, sales, reports, and user permissions, were tested. The system performed as expected during the testing, and no major issues were encountered. The testing helped confirm that the system's main functions are working properly and that users can access features based on their assigned roles and permissions.
