@@ -1,0 +1,31 @@
+Objective: To check whether previously developed features continue to work properly after adding and reviewing new system features.
+Test Cases and Results
+
+1	Authentication	Log in using valid account credentials.	                        PASS
+2	Authentication	Reject invalid login credentials.	                              PASS
+3	User Management	Prevent pending or blocked accounts from accessing the system.	PASS
+4	Dashboard	Display the correct dashboard based on user access.	                  PASS
+5	Navigation	Open assigned modules successfully.	                                PASS
+6	Customer	Add, edit, and search customer records.	                              PASS
+7	Customer	Prevent duplicate customer numbers.	                                  PASS
+8	Customer	Block deletion when active sales records exist.	                      PASS
+9	Product	Add, edit, and search product records.	                                PASS
+10	Product	Validate required fields and duplicate product codes.               	PASS
+11	Price History	Add price records with effective dates and valid prices.	      PASS
+12	Price History	Display current and upcoming prices correctly.	                PASS
+13	HR – Employees	Add, edit, and search employee records.	                      PASS
+14	HR – Jobs and Departments	Add, edit, and manage job and department records.	  PASS
+15	Job History	Save employee job history with effective dates and salary.	      PASS
+16	Job History	Prevent duplicate employee and effective date combinations.	      PASS
+17	Salary Visibility	Hide salary information from unauthorized users.	          NOT SUPPORTED
+18	HR Permissions	Restrict HR Add, Edit, and Delete rights individually.	      NOT SUPPORTED
+19	Sales	Open and manage sales transactions.	                                    PASS
+20	Reports	Display employee and sales reports.	                                  PASS
+21	Permissions	Apply Add, Edit, and Delete rights to Customers and Products.	    PASS
+22	Soft Delete and Restore	Mark records inactive and restore them as an administrator.	      PASS
+23	User Access	Prevent users without assigned module access from opening restricted modules.	PASS
+24	Price History Permissions	Verify separate Delete permission for price history.	          NOT VERIFIED
+
+**Conclusion**
+
+The testing results show that most of the system's features passed the testing process and worked as expected based on the reviewed requirements. Some features were marked as **Not Supported** because the system does not currently have those functions or permissions. Meanwhile, **Not Verified** means that the feature could not be fully confirmed during the testing. These results help identify which parts of the system are working, which features need improvement, and which areas require further testing to ensure the system works properly.
