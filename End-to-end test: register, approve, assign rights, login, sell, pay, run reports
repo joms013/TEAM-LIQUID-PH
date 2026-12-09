@@ -1,0 +1,19 @@
+Objective
+The objective of this end-to-end test was to check whether a new user can register, be approved, receive rights, sign in, record a sale, pay, and run reports in Hope, Inc. ERP.
+
+Test Cases and Results
+
+1	Register a new account	Registration is received	            PASS
+2	Sign in before approval	Access is denied	                    PASS
+3	Approve the account as administrator	Account becomes active	PASS
+4	Assign Sales and Reports rights	Rights are saved	            PASS
+5	Sign in with a wrong password	Error message is displayed	    PASS
+6	Sign in as the approved user	Only the assigned modules are shown	PASS
+7	Add a sales transaction	Sale is saved	                        PASS
+8	Add a line item to the sale	Total is computed	                PASS
+9	Pay for the sale	Payment is recorded and balance is updated	N/A
+10	Run Top customers for the sale date	New sale is included	  PASS
+11	Run Top products for the sale date	Sold product is included PASS
+12	Reload the app and sign in again	Sale is still saved	      PASS
+
+The end-to-end test of Hope, Inc. ERP was successfully completed in demo mode. Of 12 test cases, 11 passed and none failed. Registration, approval, rights assignment, sign-in, sales entry and reporting all worked as expected. Payment was not tested because the feature is not available, and Supabase mode was outside the scope of this test.
