@@ -1,0 +1,19 @@
+Objective
+To test the Department and Job modules and make sure users can add, view, edit, search, and manage department and job records properly.
+
+Test Cases and Results
+
+1	Open the Department module.	Department records are displayed.	          PASS
+2	Add a new department.	New department is saved successfully.	            PASS
+3	Edit an existing department.	Updated department information is saved.	PASS
+4	Search for a department.	Matching department records are displayed.	  PASS
+5	Mark a department as inactive.	Department is removed from the active list.	PASS
+6	Open the Job module.	Job records are displayed.	                      PASS
+7	Add a new job.	New job record is saved successfully.	                  PASS
+8	Edit an existing job.	Updated job information is saved.	                PASS
+9	Search for a job.	Matching job records are displayed.	                  PASS
+10	Mark a job as inactive.	Job is removed from the active list.	        PASS
+11	Restore an inactive department.	Department becomes active again.	    PASS
+12	Restore an inactive job.	Job becomes active again.	                  PASS
+
+The Department and Job module testing was completed. The main functions, including adding, editing, searching, marking records as inactive, and restoring records, were reviewed. The modules performed as expected based on the system's available functions. No issues were recorded during the review.
