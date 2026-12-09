@@ -1,0 +1,109 @@
+Objective
+The objective of this full regression testing was to check whether the features across all modules of Hope, Inc. ERP work properly.
+
+Test Cases and Results
+Sign-in and User Management
+
+1	Register a new account	      PASS
+2	Deny sign-in before approval	PASS
+3	Approve an account	          PASS
+4	Assign module rights	        PASS
+5	Reject a wrong password	      PASS
+6	Show only assigned modules	  PASS
+7	Block a user from signing in	PASS
+8	Reset a password	            PASS
+9	Hide user management from regular users	PASS
+10	Show only permitted action buttons	  PASS
+11	Block adding without the add right	  PASS
+
+Customers
+
+12	Add a customer	                      PASS
+13	Edit a customer	                      PASS
+14	Mark inactive and restore a customer	PASS
+15	Reject a duplicate customer number	  PASS
+16	Save COD, 30-day and 45-day terms	    PASS
+17	Require payment terms	                PASS
+18	Protect a customer with active sales	PASS
+19	Search customers	                    PASS
+
+Products and Prices
+
+20	Add a product	                      PASS
+21	Edit a product	                    PASS
+22	Mark inactive and restore a product	PASS
+23	Reject an invalid product code	    PASS
+24	Return no price before the first price	PASS
+25	Apply a price on its effective date	    PASS
+26	Apply the previous price the day before	PASS
+27	Ignore a future price today	            PASS
+28	Keep past totals after a later price	  PASS
+29	Reject a duplicate effective date	      PASS
+30	Reject a zero price	                    PASS
+31	Keep past totals after a used price is marked inactive	FAIL
+32	Apply a price effective today at 7:00 AM Manila time	  FAIL
+
+Human Resources
+
+33	Add a department	                      PASS
+34	Edit a department	                      PASS
+35	Mark inactive and restore a department	PASS
+36	Add a job	                              PASS
+37	Edit a job	                            PASS
+38	Mark inactive and restore a job	        PASS
+39	Add an employee	                        PASS
+40	Edit an employee	                      PASS
+41	Mark inactive and restore an employee	  PASS
+42	Add a job history record	              PASS
+43	Reject a negative salary	              FAIL
+44	Reject a separation date before the hire date	FAIL
+45	Reject a birth date in the future	            FAIL
+
+Sales
+
+46	Add a sales transaction	              PASS
+47	Reject an invalid transaction number	PASS
+48	Reject a duplicate transaction number	PASS
+49	Require a sales date	                PASS
+50	Compute a line amount	                PASS
+51	Compute the transaction total	        PASS
+52	Reject a duplicate product line	      PASS
+53	Reject a quantity of zero	            FAIL
+54	Reject a negative quantity	          FAIL
+55	Reject a line with no price on the sales date	FAIL
+56	Edit a transaction	                          PASS
+57	Reprice after changing the sales date	        PASS
+58	Mark inactive and restore a transaction	      PASS
+
+Reports
+
+59	Open Top customers	                  PASS
+60	Open Top products                   	PASS
+61	Open Product master                   PASS
+62	Open Active employees	                PASS
+63	Open All employees	                  PASS
+64	Filter by From date	                  PASS
+65	Filter by To date	                    PASS
+66	Filter by a single day	              PASS
+67	Show no data when From is later than To	PASS
+68	Limit rows with Top 3	                  PASS
+69	Use 10 when Top N is 0	                PASS
+70	Reject a Top N of -1	                  FAIL
+71	Limit Top N to 100	                    FAIL
+72	Allow a user with Reports access	      PASS
+73	Block a user without Reports access	    PASS
+74	Start printing from the button	        PASS
+75	Show only report content on the printout	      FAIL
+76	Show report name and date range on the printout	FAIL
+
+Dashboard and General
+
+77	Show dashboard summary cards	        PASS
+78	Open each module	                    PASS
+79	Switch between light and dark themes	PASS
+
+Payment and Balance
+
+80	Record a payment and update the balance	N/A
+
+Of 80 test cases, 67 passed, 12 failed, and 1 could not be tested because the feature was not found. Most core functions across the modules worked in demo mode. Input validation, price history, the local date, and the print layout are tested but supabase sign-in and user rights also need testing before real use.
