@@ -1,0 +1,22 @@
+Objective
+The objective of this regression testing was to check whether payment and balance features in Hope, Inc. ERP work properly.
+
+Payment Terms and Amount Due
+
+1	Add a customer with COD terms	Terms are saved	                          PASS
+2	Add a customer with 30-day terms	Terms are saved	                      PASS
+3	Add a customer with 45-day terms	Terms are saved	                      PASS
+4	Save a customer without payment terms	Required field error is displayed	PASS
+5	Change a customer’s payment terms	New terms are saved	                  PASS
+6	Compute the total of a sales transaction	Total equals the sum of all lines	PASS
+
+Payment and Balance
+
+7	Record a full payment	Balance becomes zero	                      N/A
+8	Record a partial payment	Balance is reduced by the amount paid	  N/A
+9	Enter a payment higher than the balance	Payment is rejected	      N/A
+10	Enter a zero or negative payment	Payment is rejected           N/A
+11	View a customer’s outstanding balance	Unpaid total is displayed	N/A
+12	Check the due date from the payment terms	Due date matches the terms	N/A
+
+Of 12 test cases, 6 passed, none failed, and 6 could not be tested because the feature was not found. Payment terms and sales totals work in these tests. Payment recording, balances, and due dates need to be added before they can be tested.
