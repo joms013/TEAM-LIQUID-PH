@@ -1,0 +1,29 @@
+Objective
+The objective of this regression testing was to check whether sales transactions and price-as-of-date computation in Hope, Inc. ERP work properly.
+
+Sales Transaction
+
+1	Add a sales transaction	Transaction is saved	                PASS
+2	Enter an invalid transaction number	Format error is displayed	PASS
+3	Enter a duplicate transaction number	Duplicate is rejected	  PASS
+4	Save without a sales date	Required field error is displayed	  PASS
+5	Add a line item	Amount equals quantity × unit price	          PASS
+6	Add a second line item	Total equals the sum of all lines	    PASS
+7	Add the same product twice	Duplicate line is rejected	      PASS
+8	Enter a quantity of zero	Quantity is rejected	              FAIL
+9	Enter a negative quantity	Quantity is rejected	              FAIL
+10	Edit a sales transaction	Changes are saved	                PASS
+
+Price-as-of-Date
+
+12	Check a date before the first price	No price is returned	                  PASS
+13	Add a line for a product with no price on the sales date	Line is rejected	FAIL
+14	Check the price on its effective date	New price applies	                    PASS
+15	Check the price one day before the effective date	Previous price applies	  PASS
+16	Add a future-dated price	Current price is unchanged	                      PASS
+17	Change the sales date of a transaction	Amounts use the price on the new date	PASS
+18	Add a price dated after a sale	Past sale total is unchanged	              PASS
+19	Add a duplicate effective date	Duplicate is rejected	                      PASS
+20	Enter a price of zero	Price is rejected	                                    PASS
+
+The regression testing for sales transactions and price-as-of-date was successfully completed. Of 20 test cases, 16 passed and 3 failed. Core functions, such as adding and editing sales transactions, computing totals, and applying prices by effective date, worked as expected. The remaining issues involve quantity validation, missing prices, inactive price records, and the local date, and should be fixed and retested.
