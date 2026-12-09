@@ -1,0 +1,12 @@
+Task Scope and Purpose
+This wireframe specification defines how payment terms, sales amounts, price history, and balance indicators are presented across customer, product pricing, and sales views in Hope, Inc. ERP.
+
+Terms, Pricing & Balance Elements
+Screen Context	Key Financial / Term Details	Wireframe Layout Goal
+Customer Accounts	Cust no, Name, Address, Pay terms (30D, 45D, COD)	Surface payment terms clearly alongside customer identity and prevent deactivation when active sales exist
+Product Price History	Effective date, Unit price, percentage change, Current / Scheduled / Past status	Highlight current and upcoming price changes above historical rows so balance and line pricing stay transparent
+Sales & Customer Totals	Transaction totals, line amounts, and top customer sales figures	Align monetary values consistently across tables, summary panels, and ranking lists
+Design & Workflow Notes
+Tabular Numeric Alignment: Format currency figures consistently with tabular numerals so columns of totals and prices align cleanly.
+Clear Constraint Feedback: Communicate business rules—such as blocking deactivation on customers with active sales—using clear, immediate messages.
+Scannable Status & Terms: Make payment terms and effective price states easy to read without crowding primary record actions.
