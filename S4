@@ -1,0 +1,12 @@
+Visual Direction & Handoff Overview
+These handoff notes document the visual styling and UI specifications for Hope, Inc. ERP so front-end implementation matches the intended hierarchy across sign-in, Home, Customers, Products, Human resources, Sales, Reports, and User management.
+
+Design System Handoff Specs
+System Element	Visual Specification	Implementation Notes
+Typography	Newsreader for display headings paired with DM Sans for UI copy and tabular numbers	Maintain clear heading scale, readable line height, and aligned numeric columns
+Color & Theme	Blue primary accent (#2463c4) on light surfaces (#f3f6fc / #ffffff) with dark theme support	Ensure sufficient contrast for text, badges, status selects, and focus rings in both themes
+Components	Sidebar navigation, hero summary banner, stat tiles, data tables, dialogs, and toast alerts	Keep action buttons, validation messages, and keyboard focus indicators consistent across views
+Developer Handoff Checklist
+States & Feedback: Include hover, active, disabled, loading, empty, and error states for forms, tables, filters, and dialogs.
+Access & Role Visibility: Reflect role and module/action permissions cleanly so restricted actions do not confuse users.
+Responsive Behavior: Verify desktop layouts alongside mobile drawer and stacked control behavior on smaller screens.
