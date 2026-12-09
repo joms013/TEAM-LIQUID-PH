@@ -1,0 +1,11 @@
+Task Scope and Purpose
+This specification defines the wireframe layout, field structure, and interaction states for the Departments and Jobs views inside the Human Resources module of Hope, Inc. ERP. The screens support browsing reference codes, searching records, creating and editing entries, and managing active or inactive states.
+
+Screen Requirements
+Screen / Sub-view	Key Data Fields	Primary Actions & States
+Departments	Dept code (up to 3 characters, uppercase), Name (up to 20 characters)	Search by code or name, filter active/inactive/all for administrators, add new department, edit name, mark inactive or restore
+Jobs	Job code (up to 4 characters, uppercase), Description (up to 20 characters)	Search by code or description, filter active/inactive/all for administrators, add new job, edit description, mark inactive or restore
+Wireframe Structure and Flow
+Sub-navigation Bar: Switch cleanly between Employees, Jobs, and Departments within the Human resources section while preserving a clear active state.
+Toolbar & Search: Provide an instant search input with clear control, status filter controls for administrators, and an action trigger to add a new department or job.
+Data Table & Modal Form: Display records in a scannable table with status and stamp columns for administrators, paired with a modal dialog for creating or editing entries and a confirmation step before marking a record inactive.
