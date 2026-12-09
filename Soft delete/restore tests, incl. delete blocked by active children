@@ -1,0 +1,19 @@
+Objective
+The purpose of this testing is to check if records can be marked as inactive instead of being permanently deleted. It also checks if administrators can restore inactive records and if the system prevents deleting a parent record while it still has active child records.
+
+Test Cases and Results
+SD-001	Delete an active customer	Customer is marked as Inactive and hidden from the active list.	            PASS
+SD-002	Delete an active product	Product is marked as Inactive and hidden from the active list.	            PASS
+SD-003	View inactive records	Administrator can view records using the Inactive filter.                       PASS
+SD-004	Restore an inactive customer	Customer returns to the Active list.	                                  PASS
+SD-005	Restore an inactive product	Product returns to the Active list.	                                      PASS
+SD-006	Restore a record as a normal user	System prevents the user from restoring the record.	                PASS
+SD-007	Cancel the delete confirmation	Record remains active and unchanged.	                                PASS
+SD-008	Delete a customer with active sales records	System blocks deletion while active child records exist.	NOT VERIFIED
+SD-009	Delete a product with active sales details	System blocks deletion while active child records exist.	NOT VERIFIED
+SD-010	Delete a product with active price history	System blocks deletion while active child records exist.	NOT VERIFIED
+SD-011	Restore a record and check its details	Original record information remains available after restoration.	PASS
+SD-012	Check record status after deletion	Record status displays as Inactive.                              	PASS
+
+The Hope, Inc. ERP system includes a soft delete and restore feature. Deleted records are marked as inactive instead of being permanently removed. Administrators can view inactive records and restore them when needed. Normal users cannot restore records.
+However, the active child record validation still needs to be checked. The current HTML code shows that the system marks records as inactive, but it does not show a validation that blocks deletion when active child records exist. This feature needs further testing and may require an additional validation.
