@@ -1,4 +1,4 @@
--- Verify date filtering, ranking metrics, Top N, and input validation.
+- Verify date filtering, ranking metrics, Top N, and input validation.
 -- Run after all migrations as the database owner or service_role.
 -- All fixtures roll back when the script completes.
 BEGIN;

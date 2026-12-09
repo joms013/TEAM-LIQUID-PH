@@ -1,5 +1,11 @@
 BEGIN;
 
+-- A clean rebuild already has these functions from s4_003_report_queries.sql with a different
+-- result shape; CREATE OR REPLACE cannot change a result shape, so drop them first.
+DROP FUNCTION IF EXISTS public.report_top_customers(date, date, integer);
+DROP FUNCTION IF EXISTS public.report_top_products(date, date, integer);
+DROP FUNCTION IF EXISTS public.report_top_sales(date, date, integer);
+
 CREATE OR REPLACE FUNCTION public.report_top_customers(
     p_start_date date,
     p_end_date date,
@@ -169,7 +175,7 @@ BEGIN
         sale.transno,
         sale.salesdate,
         sale.custno,
-        COALESCE(customer.custname, sale.custno::text, 'Not assigned'),
+        COALESCE(customer.custname::text, sale.custno::text, 'Not assigned'),
         sale.empno,
         COALESCE(
             NULLIF(BTRIM(CONCAT_WS(' ', employee.firstname, employee.lastname)), ''),
