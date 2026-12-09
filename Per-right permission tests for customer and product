@@ -1,0 +1,37 @@
+Objective
+The purpose of this testing is to check if the Hope, Inc. ERP system properly follows the permissions assigned to each user. It focuses on checking whether users can only Add, Edit, or Delete customer and product records based on the rights given by the administrator. It also checks if product price history follows the assigned permissions.
+
+Test Cases and Results
+Customer Permissions
+
+PER-CUS-001	User has Add permission	Add button is available and user can add a customer.	                          PASS
+PER-CUS-002	User has no Add permission	Add button is hidden and adding a customer is blocked.	                    PASS
+PER-CUS-003	User has Edit permission	Edit button is available and changes can be saved.	                          PASS
+PER-CUS-004	User has no Edit permission	Edit button is hidden and editing is blocked.                             	PASS
+PER-CUS-005	User has Delete permission	Delete button is available and customer can be marked inactive.	            PASS
+PER-CUS-006	User has no Delete permission	Delete button is hidden and deleting is blocked.	                        PASS
+PER-CUS-007	User has view access but no action rights	User can view customer records but cannot Add, Edit, or Delete.	PASS
+PER-CUS-008	Administrator changes customer permissions	Updated permissions are saved and applied.	                 PASS
+
+Product Permissions
+
+PER-PRO-001	User has Add permission	Add button is available and user can add a product.	                              PASS
+PER-PRO-002	User has no Add permission	Add button is hidden and adding a product is blocked.	                        PASS
+PER-PRO-003	User has Edit permission	Edit button is available and product details can be updated.	                  PASS
+PER-PRO-004	User has no Edit permission	Edit button is hidden and editing is blocked.                               	PASS
+PER-PRO-005	User has Delete permission	Delete button is available and product can be marked inactive.	              PASS
+PER-PRO-006	User has no Delete permission	Delete button is hidden and deleting is blocked.	                          PASS
+PER-PRO-007	User has view access but no action rights	User can view product records but cannot Add, Edit, or Delete.	PASS
+PER-PRO-008	Administrator changes product permissions	Updated permissions are saved and applied.	                    PASS
+
+Product Price History Permissions
+
+PER-PRICE-001	User has Product Add permission	User can open the form and add a price history record.	          PASS
+PER-PRICE-002	User has no Product Add permission	Adding a price history record is blocked.	                    PASS
+PER-PRICE-003	User has Product Edit permission	User can edit an existing price history record.	                PASS
+PER-PRICE-004	User has no Product Edit permission	Editing a price history record is blocked.	                  PASS
+PER-PRICE-005	User has Product Delete permission	User can access the Delete action for price history records.	NOT VERIFIED
+PER-PRICE-006	User has no Product Delete permission	Deleting a price history record is blocked.	                NOT VERIFIED
+
+The Hope, Inc. ERP system has permission settings for Customers and Products. Administrators can assign Add, Edit, and Delete rights to normal users. Users can only perform actions based on the permissions given to them. The system also checks permissions when users try to open forms, helping prevent actions that are not allowed.
+Product price history uses the same permission settings as the Products module. However, the Delete permission for price history needs further checking because the source code does not clearly confirm how this action is handled.
