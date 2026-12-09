@@ -1,0 +1,12 @@
+Review Objective
+This review document guides the usability audit of the built Hope, Inc. ERP screens after implementation. It focuses on task completion clarity, form error recovery, navigation predictability, and visual consistency across desktop and mobile views.
+
+Audit Focus Areas
+Evaluation Area	What to Check on Built Screens	Expected Outcome
+Navigation & Wayfinding	Sign-in tabs, Home quick actions, sidebar module links, and HR sub-tabs	Users can move between screens and return to context without confusion
+Forms & Validation	Required fields, format rules, duplicate checks, and modal dialogs	Errors are clearly explained near the affected field and easy to correct
+Tables & Actions	Search, sorting, pagination, row actions, and confirmation prompts	Destructive or status-changing actions are unmistakable and safe
+Sign-off & Follow-up Actions
+Log Findings by Severity: Group usability issues into blocking flow problems, confusing labels or controls, and minor polish items.
+Verify Fixes in Both Modes: Re-check resolved issues in light and dark appearance modes as well as mobile and desktop widths.
+Confirm Readiness: Record any remaining follow-up items before final release sign-off.
