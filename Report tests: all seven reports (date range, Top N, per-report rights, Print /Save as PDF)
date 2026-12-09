@@ -1,0 +1,41 @@
+Objective
+The objective of this regression testing was to check whether the reports, date range, Top N, report access rights, and Print / Save as PDF in Hope, Inc. ERP work properly.
+
+Reports
+
+1	Open Top customers	Customers are ranked by total sales	PASS
+2	Open Top products	Products are ranked by sales amount	  PASS
+3	Open Product master	All active products are listed	    PASS
+4	Open Active employees	Only active employees are listed	PASS
+5	Open All employees	All employee records are listed	    PASS
+6	Open the sixth report	Report is displayed	              N/A
+7	Open the seventh report	Report is displayed	            N/A
+
+Date Range and Top N
+
+8	Set a From date	Earlier sales are excluded	                        PASS
+9	Set a To date	Later sales are excluded	                            PASS
+10	Set the same From and To date	Only that day’s sales are included	PASS
+11	Set From later than To	No data is displayed	                    PASS
+12	Set Top N to 3	Three rows are displayed	                        PASS
+13	Set Top N to 0	Default of 10 is used	                            PASS
+14	Set Top N to -1	Value is rejected	                                FAIL
+15	Set Top N to 500	Value is limited to 100	                        FAIL
+
+Access Rights
+
+16	Open Reports as a user with access	Reports are available	            PASS
+17	Open Reports as a user without access	Reports are hidden and blocked	PASS
+18	Give access to one report only	Only that report is available	        N/A
+
+Print / Save as PDF
+
+19	Click Print or save as PDF	Print command is started	                  PASS
+20	Check the printed page layout	Only report content is shown	            FAIL
+21	Check the printed report heading	Report name and date range are shown	FAIL
+
+ISSUE FOUND
+80 of 81 customers are displayed.	Require Top N to be at least 1.
+500 is accepted and all 81 customers are displayed.	Limit Top N to 100.
+A floating button appears at the top right of the printout.	Hide that button when printing.
+The printout has no report name or date range.	Add a heading that appears when printing.
