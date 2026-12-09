@@ -1,0 +1,12 @@
+Handoff Scope for Sales, Balances & Reporting
+This handoff brief captures the high-fidelity styling and implementation specifications for sales entry and line items, customer/pricing balance views, report filters and print layout, and audit trail presentation.
+
+Key Handoff Specifications
+Area	Visual & Component Details	Implementation Guidance
+Sales & Line Dialogs	Rounded dialogs, clear labels, field hints, character counters, and primary/ghost buttons	Preserve keyboard focus management, validation alerts, and disabled states on locked keys
+Summary & Ranking Panels	Home stat tiles, recent sales table, top customers ranking list, and price summary cards	Keep spacing, accent rules, and tabular numbers consistent across light and dark themes
+Reports & Print View	Filter controls, report selector buttons, data tables, and print action	Ensure print view hides interactive chrome and keeps tables legible on paper or PDF
+Handoff Readiness Notes
+Design Tokens & Contrast: Use consistent surface, border, and accent tokens across light and dark modes with clear focus indicators.
+Empty & Error States: Provide clear guidance when search terms return no results or when forms contain invalid entries.
+Reduced Motion Support: Respect reduced-motion preferences on transitions, dialogs, and toast notifications.
