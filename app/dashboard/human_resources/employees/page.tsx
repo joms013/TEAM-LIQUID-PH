@@ -5,7 +5,10 @@ import {
 } from "@/app/dashboard/human_resources/employees/employee-list";
 import { DashboardSidebar } from "@/app/dashboard/dashboard-sidebar";
 import { getDashboardAccess, hasModuleAccess } from "@/lib/dashboard-access";
-import { getEmployeePermissions } from "@/lib/human-resources-permissions";
+import {
+  getEmployeePermissions,
+  getJobHistoryPermissions,
+} from "@/lib/human-resources-permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +17,10 @@ export default async function EmployeesPage() {
   const access = await getDashboardAccess();
   if (!hasModuleAccess(access, "human_resources")) redirect("/dashboard");
 
-  const permissions = await getEmployeePermissions(access);
+  const [permissions, jobHistoryPermissions] = await Promise.all([
+    getEmployeePermissions(access),
+    getJobHistoryPermissions(access),
+  ]);
   const canDelete = permissions.has("employee_delete");
   const admin = createSupabaseAdminClient();
   let employeeQuery = admin
@@ -91,6 +97,7 @@ export default async function EmployeesPage() {
         canAdd={permissions.has("employee_add")}
         canEdit={permissions.has("employee_edit")}
         canDelete={canDelete}
+        canViewJobHistory={jobHistoryPermissions.has("job_history_view")}
         employees={employees}
       />
     </main>

@@ -13,13 +13,22 @@ const employeePermissionCodes = [
   "employee_edit",
   "employee_delete",
 ] as const;
+const jobHistoryPermissionCodes = [
+  "job_history_view",
+  "job_history_add",
+  "job_history_edit",
+  "job_history_delete",
+] as const;
 
 export type DepartmentPermissionCode =
   (typeof departmentPermissionCodes)[number];
 export type EmployeePermissionCode = (typeof employeePermissionCodes)[number];
+export type JobHistoryPermissionCode =
+  (typeof jobHistoryPermissionCodes)[number];
 type HumanResourcesPermissionCode =
   | DepartmentPermissionCode
-  | EmployeePermissionCode;
+  | EmployeePermissionCode
+  | JobHistoryPermissionCode;
 
 function isPermissionCode<T extends string>(
   code: string,
@@ -31,7 +40,7 @@ function isPermissionCode<T extends string>(
 async function getPermissions<T extends HumanResourcesPermissionCode>(
   access: DashboardAccess,
   permissionCodes: readonly T[],
-  resource: "department" | "employee",
+  resource: "department" | "employee" | "job history",
 ): Promise<Set<T>> {
   if (access.role !== "user") {
     return new Set(permissionCodes);
@@ -82,4 +91,10 @@ export async function getEmployeePermissions(
   access: DashboardAccess,
 ): Promise<Set<EmployeePermissionCode>> {
   return getPermissions(access, employeePermissionCodes, "employee");
+}
+
+export async function getJobHistoryPermissions(
+  access: DashboardAccess,
+): Promise<Set<JobHistoryPermissionCode>> {
+  return getPermissions(access, jobHistoryPermissionCodes, "job history");
 }
