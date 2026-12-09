@@ -1,0 +1,19 @@
+Objective
+To check if the Job History module correctly handles employee job records, including effective dates, salary information, job positions, and department assignments.
+
+Test Cases and Results
+
+1	Open Job History module	Job History records are displayed.	                                                PASS
+2	Add a job history record	New record is saved successfully.	                                                PASS
+3	Enter an effective date	Effective date is accepted and saved.	                                              PASS
+4	Leave the effective date empty	Required field validation is displayed.	                                    PASS
+5	Add a duplicate effective date for the same employee	Duplicate employee and date combination is prevented.	PASS
+6	Enter a salary amount	Salary value is saved correctly.	                                                    PASS
+7	Enter an invalid or negative salary	Invalid salary input is rejected.	                                      PASS
+8	Assign a job position	Selected job is saved in the record.	                                                PASS
+9	Assign a department	Selected department is saved in the record.	                                            PASS
+10	Edit an existing job history record	Updated information is saved successfully.	                          PASS
+11	Search for a job history record	Matching records are displayed.	                                          PASS
+12	Sort job history records	Records are arranged based on the selected column.	                            PASS
+
+The Job History module was reviewed for its effective date, salary, job position, and department fields. The source code includes a unique employee and effective date combination, along with a salary field, and no issues were recorded.
