@@ -1,0 +1,12 @@
+Task Scope and Purpose
+This design specification covers the report workspace—including report switching, date and top-N filters, and Print or save as PDF output—alongside audit trail / stamp viewing for record changes in Hope, Inc. ERP.
+
+Reports, Filters & Audit Trail Layout
+Component	Key Controls & Fields	Design Expectations
+Report Selector & Filters	Report tabs/buttons, From/To date inputs, Top limit control, Print or save as PDF action	Show date and top-N filters only when relevant to the selected report, and hide non-print controls when printing
+Report Results Table	Rankings, customer/product/employee columns, quantities, dates, and totals	Present clean columns, readable headers, and a clear empty state when no records match
+Audit / Stamp Viewer	Record status (Active/Inactive) and action stamp (action, actor, timestamp)	Keep audit stamps compact and legible for administrators without cluttering primary data
+Print & Audit Usability Notes
+Print-Friendly Output: Ensure report tables render cleanly on paper or PDF export with clear borders and omitted navigation chrome.
+Traceable Change Stamps: Display creation, edit, deletion, and restoration stamps consistently across manageable tables for administrative review.
+Filter Responsiveness: Update report tables immediately when switching reports or adjusting date and ranking filters.
