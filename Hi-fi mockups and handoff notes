@@ -1,0 +1,177 @@
+1. Sprint 2 Visual System & Surface Hierarchy
+
+Hope, Inc. ERP pairs editorial serif headings (Newsreader) with a clean operational sans-serif UI (DM Sans) and tabular-nums alignment across financial figures, dates, and record counters. Sprint 2 extends this visual language into the Home Hero banner, KPI stat cards, proportional progress bars, status dropdown pills, and interactive permission chips.
+
+2. Color System & Theme Tokens
+
+Token
+
+Role
+
+Light Mode
+
+Dark Mode
+
+Sprint 2 Component Usage
+
+--bg
+
+Page Canvas
+
+#f3f6fc
+
+#0d1728
+
+Base background beneath translucent --wash photo layer
+
+--pn
+
+Surface / Card
+
+#ffffff
+
+#15243a
+
+Modals, table containers, stat cards, form inputs
+
+--ink
+
+Primary Text
+
+#17263d
+
+#e7eef8
+
+Headings, table cell values, active segmented tab text
+
+--mu
+
+Secondary Text
+
+#62728a
+
+#a4b4ca
+
+Subtitles, table headers, hints, muted metadata
+
+--ac
+
+Primary Accent
+
+#2463c4
+
+#83b2f6
+
+Primary CTA buttons, active chips, focus rings, rank bars
+
+--ach
+
+Accent Hover
+
+#184b9e
+
+#a4c7fb
+
+Hover state for primary actions and active navigation items
+
+--soft
+
+Accent Tint
+
+#eaf1fb
+
+#203550
+
+Icon badges, secondary hover fills, summary cards
+
+--ln
+
+Hairline Border
+
+#dbe4f0
+
+#30435e
+
+1px structural dividers, table row rules, input outlines
+
+--ok
+
+Semantic Success
+
+#16745a
+
+#70d5b0
+
+.sel.s-active user status pill and live status dot
+
+--wn
+
+Semantic Warning
+
+#9b650c
+
+#f3c46b
+
+.sel.s-pending user status pill and #1 Top Customer badge
+
+--wr
+
+Semantic Danger
+
+#b54740
+
+#ff938b
+
+.sel.s-blocked / s-disapproved, validation errors, delete actions
+
+3. Sprint 2 Component Specifications
+
+Component
+
+CSS Selector
+
+Visual & Interaction Specification
+
+Home Hero Banner
+
+.hero
+
+24px border radius, 260px min-height, dark navy gradient overlay (rgba(8,28,66,.90) → .18), frosted glass .tag pills, primary white CTA + translucent quick-action buttons
+
+KPI Stat Cards
+
+.stat
+
+132px min-height, 16px radius, 4px left accent stripe (--c1 blue, --c2 teal, --c3 indigo, --c4 amber), -3px hover lift
+
+Top Customer Bars
+
+.rank .bar i
+
+6px pill track (--seg), linear gradient fill (#4d8be9 → #1d5bd0), minimum 4% width floor
+
+Status Select Pills
+
+.sel.s-*
+
+38px min-height, custom inline SVG chevron, color-coded background/text (s-active, s-pending, s-blocked)
+
+Permission Chips
+
+.chip
+
+Custom 14px checkbox indicator via ::before, :has(input:checked) active tint (--soft), focus-visible ring
+
+Theme Toggle
+
+#themeToggle
+
+Fixed 42x42px top-right button persisting hope_theme (light / dark) to localStorage
+
+4. Accessibility & Motion Handoff Notes
+
+Keyboard Navigation: Login/Register role="tablist" supports ArrowLeft, ArrowRight, Home, and End keys; Escape closes mobile navigation drawer and native <dialog> modals.
+
+Screen Reader Semantics: Dynamic toasts and auth feedback use role="status" / aria-live="polite"; inline field errors use role="alert" paired with aria-invalid="true" and aria-describedby.
+
+Reduced Motion: @media (prefers-reduced-motion: reduce) disables all transitions, hover lifts, and keyframe animations (dialog-in, scrim-in, toast-in).
