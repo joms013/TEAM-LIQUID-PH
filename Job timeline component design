@@ -1,0 +1,12 @@
+Component Purpose
+This design specification covers the chronological job history component triggered from an employee record. It presents an employee's progression across effective dates, jobs, departments, and salaries inside a focused secondary view.
+
+Timeline & History Attributes
+Attribute	Representation	Design Behavior
+Effective Date	Chronological date stamp per assignment entry	Orders career progression so role, department, and pay changes are read in sequence
+Job & Department	Linked job description and department name	Clarifies promotions, role shifts, and branch or department transfers
+Salary	Formatted monetary compensation amount	Displays compensation alongside each effective date entry and supports add, edit, and inactive actions
+Component States & Hierarchy
+Employee Context Header: Clearly identify the selected employee number or context above the history list or table so users never lose track of whose timeline they are viewing.
+Chronological Readability: Group or order entries consistently with clear date and currency formatting, making salary and department transitions easy to scan.
+Editing & Empty States: Provide clear add and edit actions for job history entries and a helpful empty state when an employee has no recorded history rows yet.
