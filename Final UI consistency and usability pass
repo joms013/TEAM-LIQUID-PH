@@ -1,0 +1,12 @@
+Pass Purpose & Verification Scope
+This final verification checklist supports the last UI consistency and usability pass across Hope, Inc. ERP before release—covering authentication, navigation, tables, modals, reports, user management, and themes.
+
+Final Consistency & Usability Matrix
+Check Area	Consistency & Usability Criteria	Pass Status
+Terminology & Labels	Button labels, headings, status badges, and field names use clear, consistent wording across views	To verify
+Layout & Responsiveness	Tables, filters, drawers, and dialogs align cleanly without clipping or overflow on desktop and mobile	To verify
+Accessibility & Themes	Keyboard navigation, focus outlines, contrast, and light/dark modes work reliably across all screens	To verify
+Release Sign-off Steps
+Walk Through Core Flows: Test sign-in, registration/password reset, module navigation, record add/edit/inactive flows, reports, and user rights.
+Resolve Remaining Polish Gaps: Fix any visual alignment, contrast, or wording discrepancies discovered during the final pass.
+Record Final Approval: Document completion and any post-release items for the team.
