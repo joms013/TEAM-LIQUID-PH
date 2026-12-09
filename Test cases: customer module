@@ -1,0 +1,21 @@
+Objective
+The purpose of this testing is to check if the Customer Module works properly. It covers adding, viewing, searching, editing, and marking customer records as inactive. It also checks if users can only perform actions allowed by their assigned permissions.
+
+Test Cases and Results
+The following test cases cover the main functions of the Customer Module.
+
+TC-CUS-001	Open Customer Module	Customer list displays correctly.	PASS
+TC-CUS-002	Add a new customer	New customer record is saved and displayed.	                                                    PASS
+TC-CUS-003	Add a customer with missing required information	System displays an error and does not save the incomplete record.	PASS
+TC-CUS-004	Add a customer with an existing customer number	System prevents duplicate active customer records.	                PASS
+TC-CUS-005	Edit customer information	Updated information is saved and displayed.	                                              PASS
+TC-CUS-006	Search for a customer	Matching customer records appear in the list.	                                                PASS
+TC-CUS-007	Sort customer records	Records are arranged based on the selected column.	                                          PASS
+TC-CUS-008	Mark a customer with existing sales as inactive	System prevents the action to protect existing sales records.	      PASS
+TC-CUS-009	Mark a customer without active sales as inactive	Customer is marked inactive and hidden from the active list.	    PASS
+TC-CUS-010	Restore an inactive customer	Administrator can restore the customer record.	                                      PASS
+TC-CUS-011	User without Add permission tries to add a customer	System blocks the action.	                                      PASS
+TC-CUS-012	User without Edit permission tries to edit a customer	System blocks the action.	                                    PASS
+TC-CUS-013	User without Delete permission tries to mark a customer inactive	System blocks the action.	                        PASS
+
+The Customer Module was checked to make sure its main functions work properly. Adding, editing, searching, sorting, and managing customer records were included in the testing. The permission settings were also considered to make sure users can only perform actions allowed by their assigned rights.
