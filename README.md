@@ -1,3 +1,30 @@
+# Hope, Inc. ERP System (`TEAM-LIQUID-PH`)
+
+A web-based Enterprise Resource Planning (ERP) system developed for **Hope, Inc.** across Sprints 1 to 4. Built with **Next.js**, **Supabase**, and **Vercel**, the platform streamlines core business operations, financial tracking, reporting, and system auditing with role-based access control.
+
+## Core Modules
+1. **Authentication & Role-Based Access Control (RBAC):** Secure login, account approval workflow, and permission management for Superadmin and Staff roles.
+2. **Core Operations / Master Data Management:** Centralized management of organizational records and operational entities.
+3. **Transactions & Workflow Processing:** End-to-end operational request, approval, and status tracking.
+4. **Finance, Payments & Balances:** Real-time payment recording, balance computation, and financial validation.
+5. **Reports & Export Engine:** Filterable operational and financial reports (7 core reports) with **Print / Save as PDF** support.
+6. **Audit Logs & User Management:** Automated system audit trail tracking user actions and account administration.
+
+## Tech Stack
+- **Frontend / Framework:** Next.js (React, TypeScript, Tailwind CSS)
+- **Backend & Database:** Supabase (PostgreSQL, Row-Level Security, Supabase Auth)
+- **Deployment & Hosting:** Vercel
+
+## Team Members (`TEAM-LIQUID-PH`)
+| Name | Role |
+| :--- | :--- |
+| **Jomar Danielle P. Gonzales** | Scrum Master |
+| **Khylle Ancheta** | Developer |
+| **Gerard Kim Ng** | Database Administrator |
+| **Anjo Labasan** | QA Tester |
+| **Alvair Bales** | UI/UX Designer |
+
+---
 # TEAM-LIQUID-PH
 
 ## Authentication setup
