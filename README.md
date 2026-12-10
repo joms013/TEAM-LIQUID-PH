@@ -1,6 +1,6 @@
 # Hope, Inc. ERP System (`TEAM-LIQUID-PH`)
 
-A web-based Enterprise Resource Planning (ERP) system developed for **Hope, Inc.** across Sprints 1 to 4. Built with **Next.js**, **Supabase**, and **Vercel**, the platform streamlines core business operations, financial tracking, reporting, and system auditing with role-based access control.
+A web-based Enterprise Resource Planning (ERP) system developed for Hope, Inc. across Sprints 1 to 4. The system aims to centralize and streamline the company's business operations by providing functionalities for managing business records, tracking financial transactions, generating reports, and monitoring system activities. Built using Next.js, Supabase, and Vercel, the platform offers an integrated solution for efficient data management and business process automation. It also implements Role-Based Access Control (RBAC) to ensure secure access to system features and sensitive information based on assigned user roles. Overall, the project is designed to improve operational efficiency, strengthen data security, promote accountability, and support better decision-making within Hope, Inc.
 
 ## Core Modules
 1. **Authentication & Role-Based Access Control (RBAC):** Secure login, account approval workflow, and permission management for Superadmin and Staff roles.
