@@ -9,6 +9,8 @@
 
 Users can request an account at `/signup`. Supabase Auth creates the account, while the account-profile trigger assigns the default `user` role and `pending` status. Admin invitations remain available as an alternative onboarding path. Configure the Supabase Auth redirect allowlist to include the app's `/auth/callback` URL for email confirmation.
 
+The standalone `hope page erp.html` file is a prototype: its user-management actions only change browser-local demo data and cannot approve live Supabase accounts. When Supabase is configured, approve accounts from the running Hope ERP app's Dashboard > Users page.
+
 To grant initial administrator access, run this once as a trusted database owner and replace the email:
 
 ```sql

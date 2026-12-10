@@ -2106,6 +2106,11 @@ const SEEDU=[{email:'superadmin@hope.com',name:'Sarah Chen',role:'superadmin',st
 const users=()=>load('hope_users',SEEDU),saveUsers=v=>save('hope_users',v);
 let UF={f:'all',q:''};
 function usersView(el){
+ if(sb){
+  el.innerHTML=`<div class="head"><h2>User management</h2></div>
+   <p class="note">Supabase is connected, but this standalone prototype cannot manage live accounts. Approve or reactivate users in the Hope ERP app under Dashboard &gt; Users. Changes made in this prototype only affect local demo data.</p>`;
+  return;
+ }
  const sup=U.role=='superadmin',vis=users().filter(u=>sup||u.role!='superadmin');
  const grp=u=>u.status=='blocked'||u.status=='disapproved'?'blocked':u.status;
  const cnt=k=>k=='all'?vis.length:vis.filter(u=>grp(u)==k).length;
@@ -2328,7 +2333,7 @@ async function enter(email, fromSupabase) {
     if (profile.status !== "active") {
       const message =
         profile.status === "pending"
-          ? "Your account is waiting for administrator approval."
+          ? "Your live account is still pending. A superadmin must approve it under Dashboard > Users in the Hope ERP app. Approval in the standalone demo does not update Supabase."
           : "This account is blocked. Contact an administrator.";
       await denySupabaseSession(message);
     }
@@ -2459,7 +2464,7 @@ $("#f-login").onsubmit = guard(async () => {
 $("#f-reg").onsubmit = guard(async () => {
   const email = $("#r-e").value.trim().toLowerCase();
   const name = $("#r-n").value.trim();
-  if (users().some((user) => user.email == email)) {
+  if (!sb && users().some((user) => user.email == email)) {
     throw new Error("An account with this email already exists. Sign in instead.");
   }
   if (sb) {
@@ -2485,9 +2490,11 @@ $("#f-reg").onsubmit = guard(async () => {
     await demoSetPassword(email, $("#r-p").value);
   }
 
-  const allUsers = users();
-  allUsers.push({ email, name, role: "user", status: "pending", mods: [] });
-  saveUsers(allUsers);
+  if (!sb) {
+    const allUsers = users();
+    allUsers.push({ email, name, role: "user", status: "pending", mods: [] });
+    saveUsers(allUsers);
+  }
   $("#f-reg").reset();
   show("login");
   say("Registration received. An administrator must approve your account before you can sign in.", "ok");
