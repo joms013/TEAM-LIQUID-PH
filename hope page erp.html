@@ -2105,7 +2105,17 @@ function reports(element) {
 const SEEDU=[{email:'superadmin@hope.com',name:'Sarah Chen',role:'superadmin',status:'active',mods:[]},{email:'admin@hope.com',name:'Lisa Park',role:'admin',status:'active',mods:[]},{email:'user@hope.com',name:'Alex Rivera',role:'user',status:'active',mods:['customers','products','sales','reports']}];
 const users=()=>load('hope_users',SEEDU),saveUsers=v=>save('hope_users',v);
 let UF={f:'all',q:''};
+async function pushUser(u){
+ if(!sb)return true;
+ const {data,error}=await sb.rpc('admin_update_user',{p_email:u.email,p_role:u.role,p_status:u.status,p_modules:u.mods||[],p_rights:u.rights||{}});
+ if(error||!data){toast('Could not save: '+(error?error.message:'not allowed'));return false}
+ return true}
 function usersView(el){
+ if(sb&&!usersView.ok){el.innerHTML='<p class="muted">Loading users…</p>';
+  sb.rpc('admin_list_users').then(({data,error})=>{
+   if(error){el.innerHTML='<p class="muted">Could not load users: '+esc(error.message)+'</p>';return}
+   saveUsers(data.map(r=>({email:r.email,name:r.name||r.email.split('@')[0],role:r.role,status:r.status,mods:Array.isArray(r.modules)?r.modules:[],rights:r.rights||{}})));
+   usersView.ok=true;usersView(el)});return}
  const sup=U.role=='superadmin',vis=users().filter(u=>sup||u.role!='superadmin');
  const grp=u=>u.status=='blocked'||u.status=='disapproved'?'blocked':u.status;
  const cnt=k=>k=='all'?vis.length:vis.filter(u=>grp(u)==k).length;
@@ -2132,12 +2142,12 @@ function usersView(el){
  el.onchange=e=>{const tr=e.target.closest('tr[data-e]');if(!tr)return;const all=users(),u=all.find(x=>x.email==tr.dataset.e);
   const k=e.target.closest('[data-k]');if(!k)return;
   if(k.dataset.k=='role'&&e.target.value!='user'&&!confirm('Give '+u.name+' the '+e.target.value+' role? They will see every module.'))return usersView(el);
-  u[k.dataset.k]=e.target.value;saveUsers(all);usersView(el);toast('User updated')};
+  u[k.dataset.k]=e.target.value;pushUser(u).then(ok=>{usersView.ok=false;if(ok){saveUsers(all);toast('User updated')}usersView(el)})};
  el.onclick=e=>{const f=e.target.closest('[data-f]');if(f){UF.f=f.dataset.f;return usersView(el)}
   const a=e.target.closest('[data-a]');if(a){const all=users(),u=all.find(x=>x.email==a.dataset.e);if(!u)return;
   if(a.dataset.a=='rights')return rights(u.email);
   if(['blocked','disapproved'].includes(a.dataset.a)&&!confirm((a.dataset.a=='blocked'?'Block ':'Reject ')+u.name+'? They will not be able to sign in.'))return;
-  u.status=a.dataset.a;saveUsers(all);usersView(el);toast(u.status=='active'?'User approved':'User '+u.status)}};
+  u.status=a.dataset.a;pushUser(u).then(ok=>{usersView.ok=false;if(ok){saveUsers(all);toast(u.status=='active'?'User approved':'User '+u.status)}usersView(el)})}};
  el.oninput=e=>{if(e.target.id!='uq')return;UF.q=e.target.value.toLowerCase();el.querySelectorAll('tbody tr').forEach(tr=>tr.hidden=!!UF.q&&!tr.querySelector('.ucell').textContent.toLowerCase().includes(UF.q))};
 }
 
@@ -2167,7 +2177,10 @@ function rights(email){
     d.querySelector(`[data-action-module="${module}"][data-action-name="${action}"]`).checked
    ]))
   ]));
-  saveUsers(all);d.close();usersView($('#view'));toast('Rights saved')
+  pushUser(u).then(ok=>{
+   if(!ok)return;
+   saveUsers(all);usersView.ok=false;d.close();usersView($('#view'));toast('Rights saved')
+  });
  };
  d.showModal();d.querySelector('input')?.focus();
 }
@@ -2216,7 +2229,7 @@ function route(){
  else if(V.mod=='overview')overview(el);
  else if(V.mod=='hr'){el.innerHTML=`<div class="sub">${[['employees','Employees'],['jobs','Jobs'],['depts','Departments']].map(([k,l])=>`<button data-sub="${k}" class="${V.sub==k?'on':''}">${l}</button>`).join('')}</div><div id="box"></div>`;draw(V.sub,$('#box'));
   el.querySelector('.sub').onclick=e=>{const b=e.target.closest('[data-sub]');if(b){V.sub=b.dataset.sub;route()}}}
- else if(V.mod=='reports')reports(el);else if(V.mod=='users')usersView(el);else draw(V.mod,el);
+ else if(V.mod=='reports')reports(el);else if(V.mod=='users'){usersView.ok=false;usersView(el)}else draw(V.mod,el);
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-m]');if(b){V.mod=b.dataset.m;document.body.classList.remove('nv');route()}};
 $('#burger').onclick=()=>document.body.classList.add('nv');$('#scrim').onclick=()=>document.body.classList.remove('nv');
@@ -2315,7 +2328,7 @@ async function enter(email, fromSupabase) {
 
     const { data: profile, error: profileError } = await sb
       .from("account_profiles")
-      .select("role, status, must_change_password")
+      .select("role, status, must_change_password, modules, rights")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -2351,7 +2364,8 @@ async function enter(email, fromSupabase) {
       name: user.user_metadata?.full_name || accountEmail.split("@")[0],
       role: profile.role,
       status: profile.status,
-      mods: [],
+      mods: Array.isArray(profile.modules) ? profile.modules : [],
+      rights: profile.rights && typeof profile.rights === "object" ? profile.rights : {},
     });
     return;
   }
