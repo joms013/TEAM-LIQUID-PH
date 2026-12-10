@@ -168,6 +168,14 @@ export async function signInAction(
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) return { error: "Enter your work email and password." };
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
+    return {
+      error: "Sign-in is not configured. Contact your administrator.",
+    };
+  }
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
